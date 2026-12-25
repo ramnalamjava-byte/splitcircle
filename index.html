@@ -1,0 +1,1607 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SplitCircle — Group Expense Splitter</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: contain;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in { animation: fadeIn 0.22s ease-out forwards; }
+    .animate-slide-up { animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- App Container (Mobile-First Shell) -->
+  <div id="app-shell" class="max-w-md mx-auto min-h-screen bg-slate-50 shadow-2xl shadow-slate-900/10 relative flex flex-col">
+
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] hidden max-w-[90vw] w-auto px-4 py-2.5 rounded-2xl bg-slate-900 text-white text-xs font-semibold shadow-xl flex items-center gap-2 transition-all">
+      <span id="toast-icon" class="text-emerald-400">✓</span>
+      <span id="toast-msg">Done</span>
+    </div>
+
+    <!-- ==================== LOADING OVERLAY ==================== -->
+    <div id="view-loading" class="flex-1 flex flex-col items-center justify-center p-8 text-center">
+      <div class="w-14 h-14 rounded-2xl bg-indigo-600 flex items-center justify-center shadow-lg shadow-indigo-600/30 mb-4 animate-pulse">
+        <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+      </div>
+      <p class="text-sm font-semibold text-slate-600">Connecting to SplitCircle...</p>
+    </div>
+
+    <!-- ==================== VIEW 1: GOOGLE SIGN-IN SCREEN ==================== -->
+    <div id="view-auth" class="hidden flex-1 flex flex-col justify-between p-6 animate-fade-in">
+      <div class="pt-8 text-center">
+        <!-- App Logo -->
+        <div class="w-16 h-16 rounded-3xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center mx-auto shadow-xl shadow-indigo-600/25 mb-5">
+          <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </div>
+        <h1 class="font-display font-extrabold text-3xl text-slate-900 tracking-tight">SplitCircle</h1>
+        <p class="text-sm text-slate-500 mt-2 max-w-xs mx-auto leading-relaxed">
+          Split trip &amp; group expenses effortlessly with real-time sync and instant settlements.
+        </p>
+
+        <!-- Mode Indicator Badge -->
+        <div id="auth-mode-badge" class="hidden mt-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-[11px] font-semibold">
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+          <span>Preview Sandbox Mode</span>
+        </div>
+      </div>
+
+      <!-- Sign-In Card -->
+      <div class="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm my-6 space-y-4">
+        <div class="text-center">
+          <h2 class="font-display font-bold text-base text-slate-900">Sign in to continue</h2>
+          <p class="text-xs text-slate-500 mt-1">Use your Google account to access your group's shared expenses securely.</p>
+        </div>
+
+        <!-- Primary 1-Tap Google Sign-In Button -->
+        <button id="btn-google-signin" type="button" onclick="handleGoogleSignIn()" class="w-full py-3.5 px-4 rounded-2xl bg-white hover:bg-slate-50 active:scale-[0.98] border-2 border-slate-200 hover:border-indigo-300 text-slate-800 font-semibold text-sm shadow-sm flex items-center justify-center gap-3 transition-all">
+          <!-- Official Google 'G' SVG -->
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+            <path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.615 24 12.255 24z"/>
+            <path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 000 10.76l3.98-3.09z"/>
+            <path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.64 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+          </svg>
+          <span>Continue with Google</span>
+        </button>
+
+        <!-- Auth Error Box -->
+        <div id="auth-error-box" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs leading-relaxed"></div>
+
+        <!-- Secondary Guest Preview Button (ONLY shown in Sandbox Mode) -->
+        <div id="sandbox-guest-wrapper" class="hidden pt-2 border-t border-slate-100 text-center">
+          <button type="button" onclick="handleGuestPreviewSignIn()" class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-600 font-semibold text-xs transition-all">
+            Try Demo Preview (Guest)
+          </button>
+          <p class="text-[11px] text-slate-400 mt-1.5">For testing inside this chat preview before deploying.</p>
+        </div>
+      </div>
+
+      <!-- Quick Links: Help & Info -->
+      <div class="flex items-center justify-center gap-3 pb-2">
+        <button type="button" onclick="openOnboardingOverlay('help')" class="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white border border-slate-200/80 text-slate-600 hover:text-indigo-600 hover:border-indigo-200 text-xs font-semibold shadow-xs transition-all">
+          <svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" />
+          </svg>
+          <span>How to Use</span>
+        </button>
+        <button type="button" onclick="openOnboardingOverlay('info')" class="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white border border-slate-200/80 text-slate-600 hover:text-indigo-600 hover:border-indigo-200 text-xs font-semibold shadow-xs transition-all">
+          <svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" />
+          </svg>
+          <span>App Info</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== VIEW 2: ACCESS DENIED (WHITELIST) ==================== -->
+    <div id="view-access-denied" class="hidden flex-1 flex flex-col justify-center p-6 animate-fade-in">
+      <div class="bg-white rounded-3xl p-6 border border-amber-200 shadow-lg text-center space-y-4">
+        <div class="w-14 h-14 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto">
+          <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+          </svg>
+        </div>
+
+        <div>
+          <h2 class="font-display font-bold text-xl text-slate-900">Access Not Authorized Yet</h2>
+          <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">
+            This private SplitCircle database is protected by an email whitelist. Ask the admin (<strong class="text-slate-700">Ram Nalam</strong>) to add your email below to the Firebase whitelist.
+          </p>
+        </div>
+
+        <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+          <span id="denied-user-email" class="text-xs font-mono font-semibold text-slate-700 truncate">user@gmail.com</span>
+          <button type="button" onclick="copyDeniedEmail()" class="shrink-0 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-all">
+            Copy My Email
+          </button>
+        </div>
+
+        <div class="space-y-2.5 pt-2">
+          <button type="button" onclick="retryAfterAccessDenied()" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-md shadow-indigo-600/20 transition-all">
+            Retry Access
+          </button>
+          <button type="button" onclick="handleSignOut()" class="w-full py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition-all">
+            Switch Google Account / Sign Out
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== VIEW 3: LANDING / GROUP HUB ==================== -->
+    <div id="view-landing" class="hidden flex-1 flex flex-col p-5 animate-fade-in">
+      <!-- Top Profile Bar -->
+      <div class="flex items-center justify-between bg-white rounded-2xl p-3 border border-slate-200/80 shadow-xs mb-6">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div id="landing-avatar" class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 font-bold text-sm flex items-center justify-center overflow-hidden shrink-0">U</div>
+          <div class="min-w-0">
+            <p id="landing-user-name" class="text-xs font-bold text-slate-900 truncate">User</p>
+            <p id="landing-user-email" class="text-[11px] text-slate-500 truncate">user@gmail.com</p>
+          </div>
+        </div>
+        <button type="button" onclick="handleSignOut()" class="shrink-0 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-600 text-xs font-semibold transition-colors">
+          Sign Out
+        </button>
+      </div>
+
+      <!-- Header -->
+      <div class="mb-5 px-1">
+        <h1 class="font-display font-extrabold text-2xl text-slate-900 tracking-tight">Your Expense Groups</h1>
+        <p class="text-xs text-slate-500 mt-1">Create a new trip group or join an existing one with a code.</p>
+      </div>
+
+      <!-- Create Group Card -->
+      <div class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-sm mb-4">
+        <h2 class="font-display font-bold text-sm text-slate-900 mb-3 flex items-center gap-2">
+          <span class="w-6 h-6 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center text-xs font-bold">+</span>
+          Create a New Group
+        </h2>
+        <form id="form-create-group" onsubmit="handleCreateGroup(event)" class="space-y-3">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Group Name</label>
+            <input id="input-create-group-name" type="text" required placeholder="e.g., Goa Trip 2026" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:bg-white focus:outline-none text-sm font-medium transition-all" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Your Display Name</label>
+            <input id="input-create-member-name" type="text" required placeholder="e.g., Ram" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:bg-white focus:outline-none text-sm font-medium transition-all" />
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-semibold text-sm shadow-md shadow-indigo-600/20 transition-all">
+            Create Group
+          </button>
+        </form>
+      </div>
+
+      <!-- Join Group Card -->
+      <div class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-sm mb-4">
+        <h2 class="font-display font-bold text-sm text-slate-900 mb-3 flex items-center gap-2">
+          <span class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center text-xs font-bold">→</span>
+          Join with Group Code
+        </h2>
+        <form id="form-join-group" onsubmit="handleJoinGroup(event)" class="space-y-3">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">6-Char Code</label>
+              <input id="input-join-code" type="text" required maxlength="8" placeholder="GOA202" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:border-emerald-500 focus:bg-white focus:outline-none text-sm font-mono font-bold uppercase tracking-wider transition-all" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Your Name</label>
+              <input id="input-join-member-name" type="text" required placeholder="e.g., Kiran" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:border-emerald-500 focus:bg-white focus:outline-none text-sm font-medium transition-all" />
+            </div>
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white font-semibold text-sm shadow-sm transition-all">
+            Join Group
+          </button>
+        </form>
+      </div>
+
+      <!-- Quick Links: Help & Info -->
+      <div class="mt-auto pt-4 flex items-center justify-center gap-3">
+        <button type="button" onclick="openOnboardingOverlay('help')" class="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white border border-slate-200/80 text-slate-600 hover:text-indigo-600 text-xs font-semibold shadow-xs transition-all">
+          <svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" />
+          </svg>
+          <span>How to Use</span>
+        </button>
+        <button type="button" onclick="openOnboardingOverlay('info')" class="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white border border-slate-200/80 text-slate-600 hover:text-indigo-600 text-xs font-semibold shadow-xs transition-all">
+          <svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" />
+          </svg>
+          <span>App Info</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== VIEW 4: MAIN GROUP APP ==================== -->
+    <div id="view-group" class="hidden flex-1 flex flex-col pb-24">
+
+      <!-- Sticky Top Header -->
+      <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 py-3 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button type="button" onclick="leaveCurrentGroupView()" title="Back to Groups" class="p-2 -ml-1 rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+            </svg>
+          </button>
+          <div class="min-w-0">
+            <h1 id="header-group-name" class="font-display font-bold text-base text-slate-900 truncate">Group Name</h1>
+            <div class="flex items-center gap-1.5">
+              <span id="header-group-code" class="text-[11px] font-mono font-bold text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded-md">CODE</span>
+              <span class="text-[11px] text-slate-400">•</span>
+              <span id="header-active-member" class="text-[11px] font-medium text-slate-500 truncate">You</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1 shrink-0">
+          <!-- Share Button -->
+          <button type="button" onclick="openShareModal()" title="Share Group Link" class="p-2 rounded-xl text-indigo-600 bg-indigo-50 hover:bg-indigo-100 transition-colors">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7.217 10.907a2.25 2.25 0 100 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186l9.566-5.314m-9.566 7.5l9.566 5.314m0 0a2.25 2.25 0 103.935 2.186 2.25 2.25 0 00-3.935-2.186zm0-12.814a2.25 2.25 0 103.933-2.185 2.25 2.25 0 00-3.933 2.185z" />
+            </svg>
+          </button>
+          <!-- Settings & Data Tools Button -->
+          <button type="button" onclick="openSettingsModal()" title="Settings & Data Tools" class="p-2 rounded-xl text-slate-600 hover:bg-slate-100 transition-colors">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+          </button>
+          <!-- Profile Avatar Button -->
+          <button type="button" onclick="openProfileModal()" title="Account" id="header-avatar" class="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center justify-center overflow-hidden border border-indigo-200">
+            U
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Tab Content -->
+      <main class="flex-1 p-4 space-y-4">
+
+        <!-- ========== TAB 1: EXPENSES ========== -->
+        <section id="tab-expenses" class="space-y-4 animate-fade-in">
+          <!-- Summary Hero Card -->
+          <div class="rounded-3xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-slate-900 p-5 text-white shadow-xl shadow-indigo-900/15 relative overflow-hidden">
+            <div class="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-white/10 blur-2xl pointer-events-none"></div>
+            <div class="flex items-start justify-between">
+              <div>
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-indigo-200">Total Group Spend</p>
+                <p id="summary-total-spend" class="font-display font-extrabold text-3xl mt-1 tracking-tight">₹0.00</p>
+              </div>
+              <span id="summary-expense-count" class="px-2.5 py-1 rounded-full bg-white/15 text-[11px] font-semibold">0 items</span>
+            </div>
+
+            <div class="mt-4 pt-3.5 border-t border-white/15 flex items-center justify-between gap-2">
+              <div id="summary-personal-badge" class="text-xs font-semibold text-indigo-100">
+                All settled up
+              </div>
+              <button type="button" onclick="openSettingsModal()" class="text-[11px] font-semibold text-indigo-200 hover:text-white underline underline-offset-2">
+                <span id="summary-member-count">0</span> members
+              </button>
+            </div>
+          </div>
+
+          <!-- Expenses List Header -->
+          <div class="flex items-center justify-between px-1">
+            <h2 class="font-display font-bold text-slate-900 text-base">All Expenses</h2>
+            <span class="text-[11px] text-slate-400">Live synced</span>
+          </div>
+
+          <!-- Expenses Container -->
+          <div id="expenses-list" class="space-y-2.5"></div>
+        </section>
+
+        <!-- ========== TAB 2: SETTLEMENTS ========== -->
+        <section id="tab-settlements" class="hidden space-y-4 animate-fade-in">
+          <div class="flex items-center justify-between px-1">
+            <div>
+              <h2 class="font-display font-bold text-slate-900 text-lg">Who Owes Whom</h2>
+              <p class="text-xs text-slate-500">Simplified minimum transfers (no payment links)</p>
+            </div>
+            <button type="button" onclick="copySettlementSummary()" class="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold flex items-center gap-1.5 transition-colors">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184" />
+              </svg>
+              <span>Copy</span>
+            </button>
+          </div>
+
+          <!-- Transfers List -->
+          <div id="settlements-list" class="space-y-2.5"></div>
+
+          <!-- Member Balances Breakdown -->
+          <div class="pt-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 px-1 mb-2.5">Member Balances Breakdown</h3>
+            <div id="balances-list" class="bg-white rounded-3xl border border-slate-200/80 shadow-xs divide-y divide-slate-100 overflow-hidden"></div>
+          </div>
+        </section>
+
+        <!-- ========== TAB 3: HELP ========== -->
+        <section id="tab-help" class="hidden space-y-4 animate-fade-in">
+          <div class="px-1">
+            <h2 class="font-display font-bold text-slate-900 text-lg">How to Use SplitCircle</h2>
+            <p class="text-xs text-slate-500">5 simple steps to split expenses with your group</p>
+          </div>
+
+          <div id="help-steps-content" class="space-y-3">
+            <!-- Step 1 -->
+            <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex items-start gap-3.5">
+              <div class="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-700 font-display font-extrabold text-sm flex items-center justify-center shrink-0">1</div>
+              <div>
+                <h3 class="font-semibold text-sm text-slate-900">Sign In with Google</h3>
+                <p class="text-xs text-slate-500 mt-1 leading-relaxed">Tap <strong class="text-slate-700">Continue with Google</strong> for 1-tap sign-in. Your email keeps the group's private database protected via the admin's whitelist.</p>
+              </div>
+            </div>
+
+            <!-- Step 2 -->
+            <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex items-start gap-3.5">
+              <div class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 font-display font-extrabold text-sm flex items-center justify-center shrink-0">2</div>
+              <div>
+                <h3 class="font-semibold text-sm text-slate-900">Create or Join a Group</h3>
+                <p class="text-xs text-slate-500 mt-1 leading-relaxed">Create a new trip group or enter a 6-character Group Code. Tap the <strong class="text-slate-700">Share</strong> button to send the Joining Link (<span class="font-mono text-indigo-600">?group=CODE</span>) to friends on WhatsApp.</p>
+              </div>
+            </div>
+
+            <!-- Step 3 -->
+            <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex items-start gap-3.5">
+              <div class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 font-display font-extrabold text-sm flex items-center justify-center shrink-0">3</div>
+              <div>
+                <h3 class="font-semibold text-sm text-slate-900">Add &amp; Edit Expenses</h3>
+                <p class="text-xs text-slate-500 mt-1 leading-relaxed">Tap the <strong class="text-indigo-600">+</strong> button to add an expense with amount (₹), date, payer, and who to split equally with. Use the pencil icon on any card to edit, or the trash icon to delete.</p>
+              </div>
+            </div>
+
+            <!-- Step 4 -->
+            <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex items-start gap-3.5">
+              <div class="w-8 h-8 rounded-xl bg-violet-100 text-violet-700 font-display font-extrabold text-sm flex items-center justify-center shrink-0">4</div>
+              <div>
+                <h3 class="font-semibold text-sm text-slate-900">View Settlements ("Who Owes Whom")</h3>
+                <p class="text-xs text-slate-500 mt-1 leading-relaxed">Open the <strong class="text-slate-700">Settle</strong> tab to see simplified transfers, check each member's paid vs. share breakdown, and tap <strong class="text-slate-700">Copy</strong> to share the summary in your group chat.</p>
+              </div>
+            </div>
+
+            <!-- Step 5 -->
+            <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex items-start gap-3.5">
+              <div class="w-8 h-8 rounded-xl bg-rose-100 text-rose-700 font-display font-extrabold text-sm flex items-center justify-center shrink-0">5</div>
+              <div>
+                <h3 class="font-semibold text-sm text-slate-900">Backup, Restore &amp; Reset</h3>
+                <p class="text-xs text-slate-500 mt-1 leading-relaxed">Tap the <strong class="text-slate-700">Settings (gear)</strong> icon in the header to download a local <span class="font-mono text-slate-700">.json</span> backup, restore a previous backup anytime, or reset all expenses for a fresh trip.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== TAB 4: INFO / ABOUT ========== -->
+        <section id="tab-info" class="hidden space-y-4 animate-fade-in">
+          <div id="info-about-content" class="space-y-4">
+            <!-- Brand Banner Card -->
+            <div class="rounded-3xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-slate-900 p-6 text-white text-center shadow-xl shadow-indigo-900/15 relative overflow-hidden">
+              <div class="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-white/10 blur-2xl pointer-events-none"></div>
+              <div class="w-14 h-14 rounded-2xl bg-white/15 backdrop-blur-sm border border-white/20 flex items-center justify-center mx-auto mb-3">
+                <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+              </div>
+              <h2 class="font-display font-extrabold text-xl tracking-tight">SplitCircle</h2>
+              <p class="text-xs text-indigo-200 mt-0.5">Group Expense Splitter</p>
+              <span class="inline-block mt-3 px-3 py-1 rounded-full bg-white/15 text-[11px] font-semibold tracking-wide">Version 1.3.0</span>
+            </div>
+
+            <!-- Developer & Publisher Details -->
+            <div class="bg-white rounded-3xl border border-slate-200/80 shadow-xs divide-y divide-slate-100 overflow-hidden">
+              <div class="p-4 flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Developer</span>
+                <span class="text-sm font-bold text-slate-900">Ram Nalam</span>
+              </div>
+              <div class="p-4 flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Entity / Publisher</span>
+                <span class="text-sm font-bold text-indigo-600">dura apps</span>
+              </div>
+              <div class="p-4 flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">App Version</span>
+                <span class="text-sm font-semibold text-slate-700">v1.3.0</span>
+              </div>
+            </div>
+
+            <!-- Sync & Security Note -->
+            <div class="bg-indigo-50/70 border border-indigo-100 rounded-2xl p-4">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-indigo-900 mb-1.5">Real-Time Sync &amp; Backups</h3>
+              <p class="text-xs text-slate-600 leading-relaxed">
+                SplitCircle syncs your group's expenses in real time across all authorized devices via Google Cloud Firestore. You can also export an offline <span class="font-mono font-semibold text-indigo-700">.json</span> backup anytime from Settings.
+              </p>
+            </div>
+          </div>
+        </section>
+
+      </main>
+
+      <!-- Floating Action Button (+) -->
+      <button id="fab-add-expense" type="button" onclick="openAddExpenseModal()" aria-label="Add Expense" class="fixed bottom-20 right-5 sm:right-[calc(50%-12.5rem)] z-30 w-14 h-14 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-90 text-white shadow-xl shadow-indigo-600/35 flex items-center justify-center transition-all">
+        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+        </svg>
+      </button>
+
+      <!-- Fixed Bottom Navigation Bar (4 Tabs) -->
+      <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto z-30 bg-white/95 backdrop-blur-md border-t border-slate-200/80 px-2 py-2 grid grid-cols-4 gap-1">
+        <button id="nav-expenses" type="button" onclick="switchTab('expenses')" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-indigo-600 font-semibold transition-colors">
+          <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25z" />
+          </svg>
+          <span class="text-[11px]">Expenses</span>
+        </button>
+
+        <button id="nav-settlements" type="button" onclick="switchTab('settlements')" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-600 font-medium transition-colors">
+          <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
+          </svg>
+          <span class="text-[11px]">Settle</span>
+        </button>
+
+        <button id="nav-help" type="button" onclick="switchTab('help')" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-600 font-medium transition-colors">
+          <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" />
+          </svg>
+          <span class="text-[11px]">Help</span>
+        </button>
+
+        <button id="nav-info" type="button" onclick="switchTab('info')" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-600 font-medium transition-colors">
+          <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" />
+          </svg>
+          <span class="text-[11px]">Info</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- ==================== MODAL: ADD / EDIT EXPENSE ==================== -->
+    <div id="modal-expense" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center">
+      <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 max-h-[90vh] overflow-y-auto animate-slide-up shadow-2xl">
+        <div class="flex items-center justify-between mb-4">
+          <h2 id="modal-expense-title" class="font-display font-bold text-lg text-slate-900">Add Expense</h2>
+          <button type="button" onclick="closeExpenseModal()" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        </div>
+
+        <form id="form-expense" onsubmit="handleSaveExpense(event)" class="space-y-3.5">
+          <input type="hidden" id="expense-edit-id" value="" />
+
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Description</label>
+            <input id="expense-desc" type="text" required placeholder="e.g., Dinner at Baga Beach" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:bg-white focus:outline-none text-sm font-medium" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Amount (₹)</label>
+              <input id="expense-amount" type="number" step="0.01" min="0.01" required placeholder="0.00" oninput="updateSplitPreview()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:bg-white focus:outline-none text-sm font-bold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Date</label>
+              <input id="expense-date" type="date" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:bg-white focus:outline-none text-sm font-medium" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Paid By</label>
+            <select id="expense-paid-by" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:bg-white focus:outline-none text-sm font-medium"></select>
+          </div>
+
+          <!-- Custom "Split Equally To" Dropdown -->
+          <div class="relative">
+            <div class="flex items-center justify-between mb-1">
+              <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Split Equally To</label>
+              <span id="split-per-person-badge" class="text-[11px] font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full">₹0.00 / person</span>
+            </div>
+            <button type="button" onclick="toggleSplitDropdown()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-left text-sm font-medium flex items-center justify-between">
+              <span id="split-dropdown-label" class="truncate text-slate-700">All Members</span>
+              <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" /></svg>
+            </button>
+
+            <div id="split-dropdown-menu" class="hidden mt-1.5 bg-white rounded-2xl border border-slate-200 shadow-lg p-2 max-h-48 overflow-y-auto space-y-1">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <button id="btn-save-expense" type="submit" class="w-full py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-semibold text-sm shadow-lg shadow-indigo-600/25 transition-all mt-2">
+            Save Expense
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: SHARE GROUP LINKS ==================== -->
+    <div id="modal-share" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center">
+      <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 animate-slide-up shadow-2xl space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="font-display font-bold text-lg text-slate-900">Share with Friends</h2>
+          <button type="button" onclick="closeShareModal()" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        </div>
+
+        <!-- Joining Link -->
+        <div class="p-3.5 rounded-2xl bg-indigo-50/70 border border-indigo-100 space-y-2">
+          <p class="text-xs font-bold text-indigo-900">Direct Joining Link (Auto-fills Group Code)</p>
+          <p id="share-join-url" class="text-[11px] font-mono text-indigo-700 break-all bg-white p-2 rounded-xl border border-indigo-100"></p>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="copyTextValue(document.getElementById('share-join-url').textContent, 'Joining link copied!')" class="py-2 rounded-xl bg-white border border-indigo-200 text-indigo-700 text-xs font-semibold hover:bg-indigo-50">Copy Link</button>
+            <button type="button" onclick="nativeShareLink('join')" class="py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">Share Now</button>
+          </div>
+        </div>
+
+        <!-- App Sharing Link -->
+        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+          <p class="text-xs font-bold text-slate-800">App Sharing Link (Home Screen)</p>
+          <p id="share-app-url" class="text-[11px] font-mono text-slate-600 break-all bg-white p-2 rounded-xl border border-slate-200"></p>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="copyTextValue(document.getElementById('share-app-url').textContent, 'App link copied!')" class="py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-100">Copy Link</button>
+            <button type="button" onclick="nativeShareLink('app')" class="py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">Share Now</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: GROUP SETTINGS & DATA TOOLS ==================== -->
+    <div id="modal-settings" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center">
+      <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 max-h-[88vh] overflow-y-auto animate-slide-up shadow-2xl space-y-5">
+        <div class="flex items-center justify-between">
+          <h2 class="font-display font-bold text-lg text-slate-900">Group Settings &amp; Data</h2>
+          <button type="button" onclick="closeSettingsModal()" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        </div>
+
+        <!-- Group Members Management -->
+        <div class="space-y-2.5">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Group Members (Tap to switch active user)</h3>
+          <div id="settings-members-list" class="bg-slate-50 rounded-2xl border border-slate-200 divide-y divide-slate-200/70 overflow-hidden"></div>
+          <form onsubmit="handleAddMember(event)" class="flex gap-2">
+            <input id="input-new-member" type="text" required placeholder="Add friend's name..." class="flex-1 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium focus:outline-none focus:border-indigo-500" />
+            <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">Add</button>
+          </form>
+        </div>
+
+        <!-- Data Backup & Restore -->
+        <div class="space-y-2.5 pt-2 border-t border-slate-100">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Backup &amp; Recovery</h3>
+          <button type="button" onclick="exportBackupJSON()" class="w-full py-2.5 px-4 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold text-xs flex items-center justify-between transition-colors">
+            <span>Export Backup (JSON)</span>
+            <span>↓</span>
+          </button>
+          <label class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 font-semibold text-xs flex items-center justify-between cursor-pointer transition-colors">
+            <span>Restore from Backup (JSON)</span>
+            <span>↑</span>
+            <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden" />
+          </label>
+        </div>
+
+        <!-- Danger Zone -->
+        <div class="space-y-2 pt-2 border-t border-slate-100">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-rose-500">Danger Zone</h3>
+          <button type="button" onclick="confirmResetExpenses()" class="w-full py-2.5 px-4 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-semibold text-xs transition-colors">
+            Reset All Expenses (Keep Members)
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: PROFILE / ACCOUNT ==================== -->
+    <div id="modal-profile" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center">
+      <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 animate-slide-up shadow-2xl space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="font-display font-bold text-lg text-slate-900">Your Account</h2>
+          <button type="button" onclick="closeProfileModal()" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        </div>
+        <div class="flex items-center gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+          <div id="profile-modal-avatar" class="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-700 font-bold text-lg flex items-center justify-center overflow-hidden shrink-0">U</div>
+          <div class="min-w-0">
+            <p id="profile-modal-name" class="text-sm font-bold text-slate-900 truncate">User</p>
+            <p id="profile-modal-email" class="text-xs text-slate-500 truncate">user@gmail.com</p>
+          </div>
+        </div>
+        <button type="button" onclick="handleSignOut()" class="w-full py-3 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-semibold text-sm transition-colors">
+          Sign Out
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: ONBOARDING HELP / INFO OVERLAY ==================== -->
+    <div id="modal-onboarding-overlay" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center">
+      <div class="bg-slate-50 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 max-h-[88vh] overflow-y-auto animate-slide-up shadow-2xl">
+        <div class="flex items-center justify-between mb-4">
+          <h2 id="onboarding-overlay-title" class="font-display font-bold text-lg text-slate-900">Help</h2>
+          <button type="button" onclick="closeOnboardingOverlay()" class="p-2 rounded-xl text-slate-400 hover:bg-slate-200/70 hover:text-slate-600">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        </div>
+        <div id="onboarding-overlay-body"></div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: CUSTOM CONFIRMATION ==================== -->
+    <div id="modal-confirm" class="hidden fixed inset-0 z-[60] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+      <div class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl space-y-4 animate-fade-in">
+        <h3 id="confirm-title" class="font-display font-bold text-base text-slate-900">Are you sure?</h3>
+        <p id="confirm-message" class="text-xs text-slate-500 leading-relaxed"></p>
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button type="button" onclick="closeConfirmModal()" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Cancel</button>
+          <button id="confirm-ok-btn" type="button" class="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">Confirm</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ==================== APPLICATION LOGIC (FIREBASE + UI) ==================== -->
+  <script type="module">
+    // =========================================================================
+    // STEP 1: PASTE YOUR FIREBASE CONFIG BELOW BEFORE DEPLOYING TO NETLIFY/GITHUB
+    // =========================================================================
+    const MY_FIREBASE_CONFIG = {
+      apiKey: "PASTE_YOUR_API_KEY_HERE",
+      authDomain: "PASTE_YOUR_PROJECT_ID.firebaseapp.com",
+      projectId: "PASTE_YOUR_PROJECT_ID",
+      storageBucket: "PASTE_YOUR_PROJECT_ID.firebasestorage.app",
+      messagingSenderId: "PASTE_YOUR_SENDER_ID",
+      appId: "PASTE_YOUR_APP_ID"
+    };
+
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signInWithRedirect,
+      getRedirectResult,
+      signOut,
+      signInAnonymously,
+      signInWithCustomToken,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc,
+      updateDoc,
+      deleteDoc,
+      addDoc,
+      collection,
+      onSnapshot,
+      getDocs
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // ==================== DUAL-MODE FIREBASE INITIALIZATION ====================
+    const isProductionConfig = Boolean(
+      MY_FIREBASE_CONFIG.apiKey &&
+      MY_FIREBASE_CONFIG.apiKey !== "PASTE_YOUR_API_KEY_HERE"
+    );
+
+    const hasSandboxConfig = typeof __firebase_config !== "undefined";
+    const isSandboxMode = !isProductionConfig && hasSandboxConfig;
+    const sandboxAppId = typeof __app_id !== "undefined" ? __app_id : "splitcircle-default";
+
+    let app, auth, db;
+    try {
+      const activeConfig = isProductionConfig
+        ? MY_FIREBASE_CONFIG
+        : (hasSandboxConfig ? JSON.parse(__firebase_config) : MY_FIREBASE_CONFIG);
+      app = initializeApp(activeConfig);
+      auth = getAuth(app);
+      db = getFirestore(app);
+    } catch (err) {
+      console.error("Firebase initialization failed:", err);
+    }
+
+    // Firestore path helpers (clean paths in production, strict sandbox paths in preview)
+    function getGroupDocRef(code) {
+      if (isProductionConfig) {
+        return doc(db, "groups", code);
+      }
+      return doc(db, "artifacts", sandboxAppId, "public", "data", "splitcircle_groups", code);
+    }
+
+    function getExpensesColRef(code) {
+      if (isProductionConfig) {
+        return collection(db, "groups", code, "expenses");
+      }
+      return collection(db, "artifacts", sandboxAppId, "public", "data", "splitcircle_groups", code, "expenses");
+    }
+
+    function getExpenseDocRef(code, expenseId) {
+      if (isProductionConfig) {
+        return doc(db, "groups", code, "expenses", expenseId);
+      }
+      return doc(db, "artifacts", sandboxAppId, "public", "data", "splitcircle_groups", code, "expenses", expenseId);
+    }
+
+    // ==================== APPLICATION STATE ====================
+    let currentUser = null;
+    let currentGroupCode = null;
+    let currentGroupData = null;
+    let currentExpenses = [];
+    let activeMemberName = "";
+    let currentTab = "expenses";
+    let unsubGroup = null;
+    let unsubExpenses = null;
+    let confirmCallback = null;
+
+    // ==================== UTILITY HELPERS ====================
+    function showView(viewId) {
+      ["view-loading", "view-auth", "view-access-denied", "view-landing", "view-group"].forEach(id => {
+        document.getElementById(id).classList.toggle("hidden", id !== viewId);
+      });
+    }
+
+    function showToast(msg, isError = false) {
+      const toast = document.getElementById("toast");
+      const icon = document.getElementById("toast-icon");
+      const msgEl = document.getElementById("toast-msg");
+      icon.textContent = isError ? "!" : "✓";
+      icon.className = isError ? "text-rose-400 font-bold" : "text-emerald-400 font-bold";
+      msgEl.textContent = msg;
+      toast.classList.remove("hidden");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toast.classList.add("hidden"), 2800);
+    }
+
+    window.copyTextValue = (text, successMsg = "Copied!") => {
+      try {
+        const textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand("copy");
+        document.body.removeChild(textarea);
+        showToast(successMsg);
+      } catch (e) {
+        showToast("Could not copy text", true);
+      }
+    };
+
+    function formatINR(amount) {
+      const num = Number(amount) || 0;
+      return "₹" + num.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function generateGroupCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let code = "";
+      for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
+    }
+
+    function todayISO() {
+      const d = new Date();
+      return d.toISOString().split("T")[0];
+    }
+
+    function renderAvatar(el, user) {
+      if (!el) return;
+      if (user?.photoURL) {
+        el.innerHTML = `<img src="${escapeHtml(user.photoURL)}" alt="Avatar" class="w-full h-full object-cover" onerror="this.remove(); this.parentElement.textContent='${escapeHtml((user.displayName || user.email || 'U')[0].toUpperCase())}'" />`;
+      } else {
+        const initial = (user?.displayName || user?.email || "G")[0].toUpperCase();
+        el.textContent = initial;
+      }
+    }
+
+    function handleFirestoreError(err) {
+      console.error("Firestore error:", err);
+      if (err?.code === "permission-denied") {
+        showAccessDenied();
+        return true;
+      }
+      showToast(err?.message || "Sync error occurred", true);
+      return false;
+    }
+
+    function showAccessDenied() {
+      if (unsubGroup) { unsubGroup(); unsubGroup = null; }
+      if (unsubExpenses) { unsubExpenses(); unsubExpenses = null; }
+      const email = currentUser?.email || (currentUser?.isAnonymous ? "Guest Preview User" : "Unknown Email");
+      document.getElementById("denied-user-email").textContent = email;
+      showView("view-access-denied");
+    }
+
+    window.copyDeniedEmail = () => {
+      const email = document.getElementById("denied-user-email").textContent;
+      window.copyTextValue(email, "Email copied! Send it to Ram Nalam.");
+    };
+
+    window.retryAfterAccessDenied = () => {
+      if (currentGroupCode) {
+        openGroup(currentGroupCode);
+      } else {
+        showView("view-landing");
+      }
+    };
+
+    // ==================== AUTHENTICATION LOGIC ====================
+    // Handle mobile redirect result on page load
+    if (auth) {
+      getRedirectResult(auth).catch((err) => {
+        console.error("Redirect sign-in error:", err);
+        const errBox = document.getElementById("auth-error-box");
+        errBox.textContent = err.message || "Google Sign-In failed.";
+        errBox.classList.remove("hidden");
+      });
+
+      onAuthStateChanged(auth, (user) => {
+        currentUser = user;
+        if (!user) {
+          // Cleanup listeners
+          if (unsubGroup) { unsubGroup(); unsubGroup = null; }
+          if (unsubExpenses) { unsubExpenses(); unsubExpenses = null; }
+
+          // Show sandbox helper button only when using placeholder config in preview
+          document.getElementById("sandbox-guest-wrapper").classList.toggle("hidden", !isSandboxMode);
+          document.getElementById("auth-mode-badge").classList.toggle("hidden", !isSandboxMode);
+          showView("view-auth");
+          return;
+        }
+
+        // Update user profile UI across views
+        const displayName = user.displayName || (user.isAnonymous ? "Guest User" : "Friend");
+        const email = user.email || (user.isAnonymous ? "Preview Sandbox Mode" : "");
+
+        document.getElementById("landing-user-name").textContent = displayName;
+        document.getElementById("landing-user-email").textContent = email;
+        document.getElementById("profile-modal-name").textContent = displayName;
+        document.getElementById("profile-modal-email").textContent = email;
+        renderAvatar(document.getElementById("landing-avatar"), user);
+        renderAvatar(document.getElementById("header-avatar"), user);
+        renderAvatar(document.getElementById("profile-modal-avatar"), user);
+
+        // Pre-fill display name in Create/Join forms
+        if (user.displayName) {
+          const createNameInput = document.getElementById("input-create-member-name");
+          const joinNameInput = document.getElementById("input-join-member-name");
+          if (!createNameInput.value) createNameInput.value = user.displayName.split(" ")[0];
+          if (!joinNameInput.value) joinNameInput.value = user.displayName.split(" ")[0];
+        }
+
+        // Check URL ?group=CODE parameter
+        const params = new URLSearchParams(window.location.search);
+        const urlGroupCode = params.get("group")?.trim().toUpperCase();
+        if (urlGroupCode) {
+          document.getElementById("input-join-code").value = urlGroupCode;
+          autoJoinFromLink(urlGroupCode);
+        } else if (currentGroupCode) {
+          openGroup(currentGroupCode);
+        } else {
+          showView("view-landing");
+        }
+      });
+    }
+
+    window.handleGoogleSignIn = async () => {
+      const errBox = document.getElementById("auth-error-box");
+      errBox.classList.add("hidden");
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: "select_account" });
+
+      try {
+        await signInWithPopup(auth, provider);
+      } catch (err) {
+        console.error("Google popup sign-in error:", err);
+        if (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment") {
+          try {
+            await signInWithRedirect(auth, provider);
+            return;
+          } catch (redirErr) {
+            errBox.textContent = redirErr.message;
+            errBox.classList.remove("hidden");
+          }
+        } else if (err.code === "auth/unauthorized-domain") {
+          errBox.innerHTML = isSandboxMode
+            ? "Google Sign-In is disabled on this preview domain. Use <strong>Try Demo Preview (Guest)</strong> below, or deploy to Netlify/GitHub Pages with your Firebase config."
+            : "This domain is not authorized yet. Add it in <strong>Firebase Console → Authentication → Settings → Authorized domains</strong>.";
+          errBox.classList.remove("hidden");
+        } else if (err.code !== "auth/popup-closed-by-user") {
+          errBox.textContent = err.message || "Sign-in failed. Please try again.";
+          errBox.classList.remove("hidden");
+        }
+      }
+    };
+
+    window.handleGuestPreviewSignIn = async () => {
+      try {
+        if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+      } catch (err) {
+        showToast("Demo sign-in failed: " + err.message, true);
+      }
+    };
+
+    window.handleSignOut = async () => {
+      closeProfileModal();
+      currentGroupCode = null;
+      currentGroupData = null;
+      currentExpenses = [];
+      try {
+        await signOut(auth);
+        showToast("Signed out");
+      } catch (err) {
+        showToast("Error signing out", true);
+      }
+    };
+
+    // ==================== GROUP CREATION & JOINING ====================
+    async function autoJoinFromLink(code) {
+      if (!currentUser) return;
+      try {
+        const snap = await getDoc(getGroupDocRef(code));
+        if (!snap.exists()) {
+          showToast(`Group ${code} not found`, true);
+          showView("view-landing");
+          return;
+        }
+        const data = snap.data();
+        const myName = (currentUser.displayName?.split(" ")[0] || "Friend").trim();
+        const members = Array.isArray(data.members) ? [...data.members] : [];
+        if (!members.includes(myName)) {
+          members.push(myName);
+          await updateDoc(getGroupDocRef(code), { members });
+        }
+        activeMemberName = myName;
+        openGroup(code);
+      } catch (err) {
+        handleFirestoreError(err);
+      }
+    }
+
+    window.handleCreateGroup = async (e) => {
+      e.preventDefault();
+      if (!currentUser) return;
+      const groupName = document.getElementById("input-create-group-name").value.trim();
+      const memberName = document.getElementById("input-create-member-name").value.trim();
+      if (!groupName || !memberName) return;
+
+      const code = generateGroupCode();
+      try {
+        await setDoc(getGroupDocRef(code), {
+          name: groupName,
+          code,
+          members: [memberName],
+          createdBy: currentUser.email || currentUser.uid,
+          createdAt: new Date().toISOString()
+        });
+        activeMemberName = memberName;
+        document.getElementById("input-create-group-name").value = "";
+        showToast(`Group ${code} created!`);
+        openGroup(code);
+      } catch (err) {
+        handleFirestoreError(err);
+      }
+    };
+
+    window.handleJoinGroup = async (e) => {
+      e.preventDefault();
+      if (!currentUser) return;
+      const code = document.getElementById("input-join-code").value.trim().toUpperCase();
+      const memberName = document.getElementById("input-join-member-name").value.trim();
+      if (!code || !memberName) return;
+
+      try {
+        const ref = getGroupDocRef(code);
+        const snap = await getDoc(ref);
+        if (!snap.exists()) {
+          showToast(`No group found with code "${code}"`, true);
+          return;
+        }
+        const data = snap.data();
+        const members = Array.isArray(data.members) ? [...data.members] : [];
+        if (!members.includes(memberName)) {
+          members.push(memberName);
+          await updateDoc(ref, { members });
+        }
+        activeMemberName = memberName;
+        showToast(`Joined ${data.name}!`);
+        openGroup(code);
+      } catch (err) {
+        handleFirestoreError(err);
+      }
+    };
+
+    function openGroup(code) {
+      if (!currentUser) return;
+      currentGroupCode = code;
+      if (unsubGroup) unsubGroup();
+      if (unsubExpenses) unsubExpenses();
+
+      showView("view-group");
+      switchTab("expenses");
+
+      // Subscribe to Group Document
+      unsubGroup = onSnapshot(
+        getGroupDocRef(code),
+        (snap) => {
+          if (!snap.exists()) {
+            showToast("Group no longer exists", true);
+            leaveCurrentGroupView();
+            return;
+          }
+          currentGroupData = snap.data();
+          const members = currentGroupData.members || [];
+          if (!activeMemberName || !members.includes(activeMemberName)) {
+            activeMemberName = members[0] || "Member";
+          }
+          renderAllGroupViews();
+        },
+        (err) => handleFirestoreError(err)
+      );
+
+      // Subscribe to Expenses Subcollection
+      unsubExpenses = onSnapshot(
+        getExpensesColRef(code),
+        (snap) => {
+          const list = [];
+          snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+          // Sort newest date first in memory (Rule 2: no complex Firestore queries)
+          list.sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.createdAt || "").localeCompare(a.createdAt || ""));
+          currentExpenses = list;
+          renderAllGroupViews();
+        },
+        (err) => handleFirestoreError(err)
+      );
+    }
+
+    window.leaveCurrentGroupView = () => {
+      if (unsubGroup) { unsubGroup(); unsubGroup = null; }
+      if (unsubExpenses) { unsubExpenses(); unsubExpenses = null; }
+      currentGroupCode = null;
+      currentGroupData = null;
+      currentExpenses = [];
+      // Clear ?group= from URL cleanly
+      const url = new URL(window.location.href);
+      url.searchParams.delete("group");
+      window.history.replaceState({}, "", url.toString());
+      showView("view-landing");
+    };
+
+    // ==================== RENDERING: EXPENSES & SETTLEMENTS ====================
+    function calculateBalances() {
+      const members = currentGroupData?.members || [];
+      const paid = {};
+      const share = {};
+      members.forEach(m => { paid[m] = 0; share[m] = 0; });
+
+      let totalSpend = 0;
+      currentExpenses.forEach(exp => {
+        const amt = Number(exp.amount) || 0;
+        totalSpend += amt;
+        if (paid[exp.paidBy] === undefined) paid[exp.paidBy] = 0;
+        paid[exp.paidBy] += amt;
+
+        const splitList = Array.isArray(exp.splitAmong) && exp.splitAmong.length > 0 ? exp.splitAmong : members;
+        const perPerson = splitList.length > 0 ? amt / splitList.length : 0;
+        splitList.forEach(m => {
+          if (share[m] === undefined) share[m] = 0;
+          share[m] += perPerson;
+        });
+      });
+
+      const net = {};
+      Object.keys({ ...paid, ...share }).forEach(m => {
+        net[m] = (paid[m] || 0) - (share[m] || 0);
+      });
+
+      return { totalSpend, paid, share, net };
+    }
+
+    function calculateSettlements(netBalances) {
+      const debtors = [];
+      const creditors = [];
+      Object.entries(netBalances).forEach(([name, bal]) => {
+        const rounded = Math.round(bal * 100) / 100;
+        if (rounded < -0.01) debtors.push({ name, amount: -rounded });
+        else if (rounded > 0.01) creditors.push({ name, amount: rounded });
+      });
+
+      debtors.sort((a, b) => b.amount - a.amount);
+      creditors.sort((a, b) => b.amount - a.amount);
+
+      const transfers = [];
+      let i = 0, j = 0;
+      while (i < debtors.length && j < creditors.length) {
+        const amt = Math.min(debtors[i].amount, creditors[j].amount);
+        if (amt > 0.01) {
+          transfers.push({ from: debtors[i].name, to: creditors[j].name, amount: amt });
+        }
+        debtors[i].amount -= amt;
+        creditors[j].amount -= amt;
+        if (debtors[i].amount < 0.01) i++;
+        if (creditors[j].amount < 0.01) j++;
+      }
+      return transfers;
+    }
+
+    function renderAllGroupViews() {
+      if (!currentGroupData) return;
+      const members = currentGroupData.members || [];
+      const { totalSpend, paid, share, net } = calculateBalances();
+
+      // Header
+      document.getElementById("header-group-name").textContent = currentGroupData.name || "Group";
+      document.getElementById("header-group-code").textContent = currentGroupData.code || currentGroupCode;
+      document.getElementById("header-active-member").textContent = activeMemberName;
+
+      // Summary Hero
+      document.getElementById("summary-total-spend").textContent = formatINR(totalSpend);
+      document.getElementById("summary-expense-count").textContent = `${currentExpenses.length} ${currentExpenses.length === 1 ? "item" : "items"}`;
+      document.getElementById("summary-member-count").textContent = members.length;
+
+      const myNet = net[activeMemberName] || 0;
+      const personalEl = document.getElementById("summary-personal-badge");
+      if (myNet > 0.01) {
+        personalEl.innerHTML = `<span class="text-emerald-300">You get back ${formatINR(myNet)}</span>`;
+      } else if (myNet < -0.01) {
+        personalEl.innerHTML = `<span class="text-amber-300">You owe ${formatINR(-myNet)}</span>`;
+      } else {
+        personalEl.innerHTML = `<span class="text-indigo-200">You are all settled up</span>`;
+      }
+
+      // Render Expenses List
+      const expContainer = document.getElementById("expenses-list");
+      if (currentExpenses.length === 0) {
+        expContainer.innerHTML = `
+          <div class="bg-white rounded-3xl p-8 border border-slate-200/80 text-center">
+            <p class="text-sm font-semibold text-slate-700">No expenses yet</p>
+            <p class="text-xs text-slate-400 mt-1">Tap the + button below to add your first trip expense.</p>
+          </div>`;
+      } else {
+        expContainer.innerHTML = currentExpenses.map(exp => {
+          const splitCount = exp.splitAmong?.length || members.length;
+          const splitText = splitCount === members.length ? "All members" : `${splitCount} members`;
+          return `
+            <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex items-center justify-between gap-3">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2">
+                  <p class="font-semibold text-sm text-slate-900 truncate">${escapeHtml(exp.description)}</p>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-0.5">
+                  Paid by <strong class="text-slate-700">${escapeHtml(exp.paidBy)}</strong> • Split: ${escapeHtml(splitText)}
+                </p>
+                <p class="text-[10px] text-slate-400 mt-0.5">${escapeHtml(exp.date || "")}</p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="font-display font-bold text-sm text-slate-900">${formatINR(exp.amount)}</span>
+                <button type="button" onclick="openEditExpenseModal('${exp.id}')" title="Edit" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" /></svg>
+                </button>
+                <button type="button" onclick="confirmDeleteExpense('${exp.id}')" title="Delete" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" /></svg>
+                </button>
+              </div>
+            </div>`;
+        }).join("");
+      }
+
+      // Render Settlements
+      const transfers = calculateSettlements(net);
+      const settleContainer = document.getElementById("settlements-list");
+      if (transfers.length === 0) {
+        settleContainer.innerHTML = `
+          <div class="bg-emerald-50/70 border border-emerald-200 rounded-3xl p-6 text-center">
+            <p class="font-display font-bold text-emerald-800 text-sm">Everyone is settled up!</p>
+            <p class="text-xs text-emerald-600 mt-1">No pending transfers needed.</p>
+          </div>`;
+      } else {
+        settleContainer.innerHTML = transfers.map(t => `
+          <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="px-2.5 py-1 rounded-xl bg-rose-50 text-rose-700 font-bold text-xs truncate">${escapeHtml(t.from)}</span>
+              <span class="text-xs text-slate-400 font-semibold">owes</span>
+              <span class="px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-700 font-bold text-xs truncate">${escapeHtml(t.to)}</span>
+            </div>
+            <span class="font-display font-extrabold text-sm text-slate-900 shrink-0">${formatINR(t.amount)}</span>
+          </div>`).join("");
+      }
+
+      // Render Member Balances Breakdown
+      const balancesEl = document.getElementById("balances-list");
+      balancesEl.innerHTML = Object.keys(net).map(m => {
+        const b = net[m] || 0;
+        const color = b > 0.01 ? "text-emerald-600" : (b < -0.01 ? "text-rose-600" : "text-slate-400");
+        const sign = b > 0.01 ? "+" : "";
+        return `
+          <div class="p-3.5 flex items-center justify-between">
+            <div>
+              <p class="text-sm font-semibold text-slate-900">${escapeHtml(m)}</p>
+              <p class="text-[11px] text-slate-400">Paid ${formatINR(paid[m] || 0)} • Share ${formatINR(share[m] || 0)}</p>
+            </div>
+            <span class="font-display font-bold text-sm ${color}">${sign}${formatINR(b)}</span>
+          </div>`;
+      }).join("");
+
+      // Render Settings Members List
+      const settingsMembersEl = document.getElementById("settings-members-list");
+      settingsMembersEl.innerHTML = members.map(m => `
+        <button type="button" onclick="switchActiveMember('${escapeHtml(m)}')" class="w-full p-3 flex items-center justify-between text-left hover:bg-white transition-colors">
+          <span class="text-xs font-semibold text-slate-800">${escapeHtml(m)}</span>
+          ${m === activeMemberName ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">Active</span>' : '<span class="text-[10px] text-slate-400">Switch</span>'}
+        </button>`).join("");
+    }
+
+    // ==================== ADD / EDIT / DELETE EXPENSE ====================
+    function populateExpenseFormOptions(selectedSplit = null, selectedPaidBy = null) {
+      const members = currentGroupData?.members || [];
+      const paidBySelect = document.getElementById("expense-paid-by");
+      paidBySelect.innerHTML = members.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join("");
+      paidBySelect.value = selectedPaidBy && members.includes(selectedPaidBy) ? selectedPaidBy : activeMemberName;
+
+      const splitSet = new Set(selectedSplit && selectedSplit.length > 0 ? selectedSplit : members);
+      const allChecked = members.every(m => splitSet.has(m));
+
+      const menu = document.getElementById("split-dropdown-menu");
+      menu.innerHTML = `
+        <label class="flex items-center gap-2.5 p-2 rounded-xl hover:bg-slate-50 cursor-pointer border-b border-slate-100">
+          <input id="split-check-all" type="checkbox" ${allChecked ? "checked" : ""} onchange="toggleAllSplitChecks(this.checked)" class="w-4 h-4 rounded text-indigo-600" />
+          <span class="text-xs font-bold text-indigo-700">All Members (${members.length})</span>
+        </label>
+        ${members.map(m => `
+          <label class="flex items-center gap-2.5 p-2 rounded-xl hover:bg-slate-50 cursor-pointer">
+            <input type="checkbox" name="split-member" value="${escapeHtml(m)}" ${splitSet.has(m) ? "checked" : ""} onchange="onIndividualSplitChange()" class="w-4 h-4 rounded text-indigo-600" />
+            <span class="text-xs font-medium text-slate-700">${escapeHtml(m)}</span>
+          </label>`).join("")}
+      `;
+      updateSplitPreview();
+    }
+
+    window.toggleSplitDropdown = () => {
+      document.getElementById("split-dropdown-menu").classList.toggle("hidden");
+    };
+
+    window.toggleAllSplitChecks = (checked) => {
+      document.querySelectorAll('input[name="split-member"]').forEach(cb => cb.checked = checked);
+      updateSplitPreview();
+    };
+
+    window.onIndividualSplitChange = () => {
+      const boxes = Array.from(document.querySelectorAll('input[name="split-member"]'));
+      const allBox = document.getElementById("split-check-all");
+      if (allBox) allBox.checked = boxes.every(b => b.checked);
+      updateSplitPreview();
+    };
+
+    window.updateSplitPreview = () => {
+      const boxes = Array.from(document.querySelectorAll('input[name="split-member"]'));
+      const selected = boxes.filter(b => b.checked).map(b => b.value);
+      const amount = parseFloat(document.getElementById("expense-amount").value) || 0;
+      const perPerson = selected.length > 0 ? amount / selected.length : 0;
+
+      document.getElementById("split-per-person-badge").textContent = `${formatINR(perPerson)} / person`;
+      const label = document.getElementById("split-dropdown-label");
+      if (selected.length === boxes.length && boxes.length > 0) {
+        label.textContent = `All Members (${selected.length})`;
+      } else if (selected.length === 0) {
+        label.textContent = "Select at least 1 member";
+      } else {
+        label.textContent = selected.join(", ");
+      }
+    };
+
+    window.openAddExpenseModal = () => {
+      document.getElementById("modal-expense-title").textContent = "Add Expense";
+      document.getElementById("expense-edit-id").value = "";
+      document.getElementById("expense-desc").value = "";
+      document.getElementById("expense-amount").value = "";
+      document.getElementById("expense-date").value = todayISO();
+      document.getElementById("split-dropdown-menu").classList.add("hidden");
+      populateExpenseFormOptions();
+      document.getElementById("modal-expense").classList.remove("hidden");
+    };
+
+    window.openEditExpenseModal = (expenseId) => {
+      const exp = currentExpenses.find(e => e.id === expenseId);
+      if (!exp) return;
+      document.getElementById("modal-expense-title").textContent = "Edit Expense";
+      document.getElementById("expense-edit-id").value = exp.id;
+      document.getElementById("expense-desc").value = exp.description || "";
+      document.getElementById("expense-amount").value = exp.amount || "";
+      document.getElementById("expense-date").value = exp.date || todayISO();
+      document.getElementById("split-dropdown-menu").classList.add("hidden");
+      populateExpenseFormOptions(exp.splitAmong, exp.paidBy);
+      document.getElementById("modal-expense").classList.remove("hidden");
+    };
+
+    window.closeExpenseModal = () => {
+      document.getElementById("modal-expense").classList.add("hidden");
+    };
+
+    window.handleSaveExpense = async (e) => {
+      e.preventDefault();
+      if (!currentUser || !currentGroupCode) return;
+
+      const editId = document.getElementById("expense-edit-id").value;
+      const description = document.getElementById("expense-desc").value.trim();
+      const amount = parseFloat(document.getElementById("expense-amount").value);
+      const date = document.getElementById("expense-date").value || todayISO();
+      const paidBy = document.getElementById("expense-paid-by").value;
+      const splitAmong = Array.from(document.querySelectorAll('input[name="split-member"]:checked')).map(b => b.value);
+
+      if (!description || isNaN(amount) || amount <= 0) {
+        showToast("Enter a valid description and amount", true);
+        return;
+      }
+      if (splitAmong.length === 0) {
+        showToast("Select at least one member to split with", true);
+        return;
+      }
+
+      const payload = {
+        description,
+        amount,
+        date,
+        paidBy,
+        splitAmong,
+        updatedAt: new Date().toISOString()
+      };
+
+      try {
+        if (editId) {
+          await updateDoc(getExpenseDocRef(currentGroupCode, editId), payload);
+          showToast("Expense updated!");
+        } else {
+          payload.createdAt = new Date().toISOString();
+          await addDoc(getExpensesColRef(currentGroupCode), payload);
+          showToast("Expense added!");
+        }
+        closeExpenseModal();
+      } catch (err) {
+        handleFirestoreError(err);
+      }
+    };
+
+    window.confirmDeleteExpense = (expenseId) => {
+      openConfirmModal(
+        "Delete Expense?",
+        "This will remove the expense for everyone in the group.",
+        async () => {
+          try {
+            await deleteDoc(getExpenseDocRef(currentGroupCode, expenseId));
+            showToast("Expense deleted");
+          } catch (err) {
+            handleFirestoreError(err);
+          }
+        }
+      );
+    };
+
+    // ==================== SETTLEMENT SUMMARY COPY ====================
+    window.copySettlementSummary = () => {
+      const { totalSpend, net } = calculateBalances();
+      const transfers = calculateSettlements(net);
+      let text = `*${currentGroupData?.name || "SplitCircle"} — Settlement Summary*\n`;
+      text += `Total Spend: ${formatINR(totalSpend)}\n\n`;
+      if (transfers.length === 0) {
+        text += "Everyone is settled up!";
+      } else {
+        transfers.forEach(t => {
+          text += `• ${t.from} owes ${t.to}: ${formatINR(t.amount)}\n`;
+        });
+      }
+      window.copyTextValue(text.trim(), "Settlement summary copied!");
+    };
+
+    // ==================== SHARE, SETTINGS, BACKUP & RESET ====================
+    window.openShareModal = () => {
+      const baseUrl = window.location.origin + window.location.pathname;
+      const joinUrl = `${baseUrl}?group=${currentGroupCode}`;
+      document.getElementById("share-join-url").textContent = joinUrl;
+      document.getElementById("share-app-url").textContent = baseUrl;
+      document.getElementById("modal-share").classList.remove("hidden");
+    };
+    window.closeShareModal = () => document.getElementById("modal-share").classList.add("hidden");
+
+    window.nativeShareLink = async (type) => {
+      const url = type === "join"
+        ? document.getElementById("share-join-url").textContent
+        : document.getElementById("share-app-url").textContent;
+      const title = type === "join" ? `Join ${currentGroupData?.name || "my group"} on SplitCircle` : "SplitCircle — Group Expense Splitter";
+      if (navigator.share) {
+        try {
+          await navigator.share({ title, url });
+          return;
+        } catch (e) {}
+      }
+      window.copyTextValue(url, "Link copied to clipboard!");
+    };
+
+    window.openSettingsModal = () => document.getElementById("modal-settings").classList.remove("hidden");
+    window.closeSettingsModal = () => document.getElementById("modal-settings").classList.add("hidden");
+
+    window.openProfileModal = () => document.getElementById("modal-profile").classList.remove("hidden");
+    window.closeProfileModal = () => document.getElementById("modal-profile").classList.add("hidden");
+
+    window.switchActiveMember = (name) => {
+      activeMemberName = name;
+      renderAllGroupViews();
+      showToast(`Switched to ${name}`);
+    };
+
+    window.handleAddMember = async (e) => {
+      e.preventDefault();
+      if (!currentUser || !currentGroupCode) return;
+      const input = document.getElementById("input-new-member");
+      const name = input.value.trim();
+      if (!name) return;
+      const members = [...(currentGroupData?.members || [])];
+      if (members.includes(name)) {
+        showToast("Member already exists", true);
+        return;
+      }
+      members.push(name);
+      try {
+        await updateDoc(getGroupDocRef(currentGroupCode), { members });
+        input.value = "";
+        showToast(`${name} added!`);
+      } catch (err) {
+        handleFirestoreError(err);
+      }
+    };
+
+    window.exportBackupJSON = () => {
+      const backup = {
+        app: "SplitCircle",
+        version: "1.3.0",
+        exportedAt: new Date().toISOString(),
+        group: currentGroupData,
+        expenses: currentExpenses
+      };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `splitcircle-${currentGroupCode}-${todayISO()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Backup downloaded!");
+    };
+
+    window.importBackupJSON = async (e) => {
+      const file = e.target.files?.[0];
+      if (!file || !currentGroupCode) return;
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+        if (!Array.isArray(data.expenses)) throw new Error("Invalid backup file");
+
+        if (Array.isArray(data.group?.members) && data.group.members.length > 0) {
+          const mergedMembers = Array.from(new Set([...(currentGroupData?.members || []), ...data.group.members]));
+          await updateDoc(getGroupDocRef(currentGroupCode), { members: mergedMembers });
+        }
+
+        for (const exp of data.expenses) {
+          const { id, ...expData } = exp;
+          await addDoc(getExpensesColRef(currentGroupCode), expData);
+        }
+        showToast(`Restored ${data.expenses.length} expenses!`);
+        closeSettingsModal();
+      } catch (err) {
+        if (!handleFirestoreError(err)) showToast("Invalid backup JSON file", true);
+      }
+      e.target.value = "";
+    };
+
+    window.confirmResetExpenses = () => {
+      openConfirmModal(
+        "Reset All Expenses?",
+        "This will permanently delete all expenses in this group while keeping the group members. Consider exporting a JSON backup first.",
+        async () => {
+          try {
+            const snap = await getDocs(getExpensesColRef(currentGroupCode));
+            const deletions = [];
+            snap.forEach(d => deletions.push(deleteDoc(d.ref)));
+            await Promise.all(deletions);
+            showToast("All expenses cleared");
+            closeSettingsModal();
+          } catch (err) {
+            handleFirestoreError(err);
+          }
+        }
+      );
+    };
+
+    // ==================== NAVIGATION & OVERLAYS ====================
+    window.switchTab = (tab) => {
+      currentTab = tab;
+      const tabs = ["expenses", "settlements", "help", "info"];
+      tabs.forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tab);
+        const navBtn = document.getElementById(`nav-${t}`);
+        if (t === tab) {
+          navBtn.classList.add("text-indigo-600", "font-semibold");
+          navBtn.classList.remove("text-slate-400", "font-medium");
+        } else {
+          navBtn.classList.remove("text-indigo-600", "font-semibold");
+          navBtn.classList.add("text-slate-400", "font-medium");
+        }
+      });
+      // Show FAB only on Expenses & Settlements tabs
+      document.getElementById("fab-add-expense").classList.toggle("hidden", tab === "help" || tab === "info");
+    };
+
+    window.openOnboardingOverlay = (type) => {
+      const titleEl = document.getElementById("onboarding-overlay-title");
+      const bodyEl = document.getElementById("onboarding-overlay-body");
+      if (type === "help") {
+        titleEl.textContent = "How to Use SplitCircle";
+        bodyEl.innerHTML = document.getElementById("help-steps-content").innerHTML;
+      } else {
+        titleEl.textContent = "About SplitCircle";
+        bodyEl.innerHTML = document.getElementById("info-about-content").innerHTML;
+      }
+      document.getElementById("modal-onboarding-overlay").classList.remove("hidden");
+    };
+    window.closeOnboardingOverlay = () => document.getElementById("modal-onboarding-overlay").classList.add("hidden");
+
+    function openConfirmModal(title, message, onConfirm) {
+      document.getElementById("confirm-title").textContent = title;
+      document.getElementById("confirm-message").textContent = message;
+      confirmCallback = onConfirm;
+      document.getElementById("confirm-ok-btn").onclick = async () => {
+        closeConfirmModal();
+        if (confirmCallback) await confirmCallback();
+      };
+      document.getElementById("modal-confirm").classList.remove("hidden");
+    }
+    window.closeConfirmModal = () => document.getElementById("modal-confirm").classList.add("hidden");
+  </script>
+</body>
+</html>
+```
