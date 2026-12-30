@@ -249,7 +249,7 @@
       </div>
 
       <div class="pb-4 text-center text-[11px] text-slate-400">
-        SplitCircle v1.6.0 • Built by <strong class="text-slate-600">Ram Nalam</strong> (<span class="text-indigo-600 font-semibold">dura apps</span>)
+        SplitCircle v1.6.1 • Built by <strong class="text-slate-600">Ram Nalam</strong> (<span class="text-indigo-600 font-semibold">dura apps</span>)
       </div>
     </div>
 
@@ -352,7 +352,7 @@
           </div>
 
           <!-- All Expenses List -->
-          <div id="all-expenses-anchor" class="space-y-2.5 rounded-2xl transition-all">
+          <div id="all-expenses-anchor" class="space-y-2.5 rounded-2xl transition-all scroll-mt-20">
             <div class="flex items-center justify-between px-0.5">
               <h2 class="font-display font-bold text-slate-900 text-base">All Expenses</h2>
               <span class="inline-flex items-center gap-1.5 text-[11px] text-emerald-600 font-medium">
@@ -364,7 +364,7 @@
           </div>
         </section>
 
-        <!-- ========== TAB 2: CONTRIBUTIONS (v1.6.0 UPDATED) ========== -->
+        <!-- ========== TAB 2: CONTRIBUTIONS ========== -->
         <section id="tab-contribution" class="hidden space-y-4 animate-fade-in">
           <!-- Header & Member Filter (No "Personal View" badge, No "All Members" option) -->
           <div class="flex items-center justify-between gap-3 px-0.5">
@@ -381,7 +381,7 @@
           <div id="contributions-content" class="space-y-4"></div>
         </section>
 
-        <!-- ========== TAB 3: SETTLEMENTS (v1.6.0: FILTER REMOVED) ========== -->
+        <!-- ========== TAB 3: SETTLEMENTS (NO FILTER) ========== -->
         <section id="tab-settlements" class="hidden space-y-4 animate-fade-in">
           <div class="flex items-center justify-between gap-2 px-0.5">
             <div>
@@ -451,7 +451,7 @@
               </div>
               <h2 class="font-display font-extrabold text-xl tracking-tight">SplitCircle</h2>
               <p class="text-xs text-indigo-200 mt-0.5">Group Expense Splitter</p>
-              <span class="inline-block mt-3 px-3 py-1 rounded-full bg-white/15 text-[11px] font-semibold tracking-wide">Version v1.6.0</span>
+              <span class="inline-block mt-3 px-3 py-1 rounded-full bg-white/15 text-[11px] font-semibold tracking-wide">Version v1.6.1</span>
             </div>
 
             <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm divide-y divide-slate-100 overflow-hidden">
@@ -465,7 +465,7 @@
               </div>
               <div class="p-4 flex items-center justify-between">
                 <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Version</span>
-                <span class="text-sm font-semibold text-slate-700">v1.6.0</span>
+                <span class="text-sm font-semibold text-slate-700">v1.6.1</span>
               </div>
             </div>
 
@@ -580,6 +580,7 @@
         </div>
 
         <input type="hidden" id="expense-edit-id" value="" />
+        <input type="hidden" id="expense-edit-source" value="subcollection" />
 
         <div>
           <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Description</label>
@@ -671,6 +672,12 @@
             Copy Code
           </button>
         </div>
+
+        <!-- Share Links Shortcut -->
+        <button type="button" onclick="closeSettingsModal(); openShareModal();" class="w-full p-3 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 flex items-center justify-between text-xs font-semibold text-slate-700 transition-colors">
+          <span>Share Joining Link &amp; App Link</span>
+          <span class="text-indigo-600">→</span>
+        </button>
 
         <!-- Activity Log Entry Card -->
         <button type="button" onclick="openActivityLogModal()" class="w-full p-3.5 rounded-2xl bg-indigo-50/80 hover:bg-indigo-100/80 border border-indigo-200/80 flex items-center justify-between gap-3 transition-all active:scale-[0.99]">
@@ -800,7 +807,7 @@
 
   <!-- ==================== FIREBASE & APPLICATION SCRIPT ==================== -->
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import {
       getAuth,
       GoogleAuthProvider,
@@ -809,15 +816,19 @@
       getRedirectResult,
       signOut,
       onAuthStateChanged
-    } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import {
       getFirestore,
       doc,
       getDoc,
       setDoc,
       updateDoc,
+      deleteDoc,
+      addDoc,
+      collection,
+      getDocs,
       onSnapshot
-    } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     // ==================== EXACT PRODUCTION FIREBASE CONFIG ====================
     const firebaseConfig = {
@@ -833,7 +844,11 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
 
+    // Firestore references (supports both group doc and expenses subcollection)
     const getGroupDocRef = (code) => doc(db, "groups", code);
+    const getExpensesColRef = (code) => collection(db, "groups", code, "expenses");
+    const getExpenseDocRef = (code, expenseId) => doc(db, "groups", code, "expenses", expenseId);
+
     const MAX_ACTIVITY_LOGS = 200;
     const SS_PENDING_GROUP = "splitcircle_pending_invite_group";
 
@@ -871,12 +886,15 @@
     let currentUser = null;
     let currentGroupCode = null;
     let currentGroupData = null;
+    let subcollectionExpenses = []; // Real-time expenses from groups/{code}/expenses
+    let mergedExpenses = [];        // Merged & normalized from BOTH subcollection + groupDoc.expenses
     let activeMemberName = "";
     let contributionFilterMember = ""; // Always defaults to activeMemberName (no "ALL" option)
     let activityFilter = "all";
     let pendingPickGroupCode = null;
     let pendingPickGroupData = null;
     let unsubGroup = null;
+    let unsubExpenses = null;
     let confirmCallback = null;
 
     // Capture ?group=CODE immediately so it survives Google Sign-In redirect
@@ -970,6 +988,11 @@
     }
     window.scrollAndHighlight = scrollAndHighlight;
 
+    function cleanupListeners() {
+      if (unsubGroup) { unsubGroup(); unsubGroup = null; }
+      if (unsubExpenses) { unsubExpenses(); unsubExpenses = null; }
+    }
+
     function handleFirestoreError(err) {
       console.error("Firestore error:", err);
       if (err?.code === "permission-denied") {
@@ -981,7 +1004,7 @@
     }
 
     function showAccessDenied() {
-      if (unsubGroup) { unsubGroup(); unsubGroup = null; }
+      cleanupListeners();
       document.getElementById("denied-user-email").textContent = currentUser?.email || "Unknown Email";
       showView("view-access-denied");
     }
@@ -1002,7 +1025,74 @@
       }
     };
 
-    // ==================== ACTIVITY LOG ENGINE ====================
+    // ==================== DUAL-SOURCE EXPENSE MERGE & NORMALIZATION ====================
+    function normalizeExpense(raw, source, fallbackMembers) {
+      const splitList = Array.isArray(raw.splitAmong)
+        ? raw.splitAmong
+        : (Array.isArray(raw.splitBetween)
+            ? raw.splitBetween
+            : (Array.isArray(raw.splitWith) ? raw.splitWith : fallbackMembers));
+
+      return {
+        ...raw,
+        id: raw.id || `exp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        description: raw.description || raw.title || "Untitled Expense",
+        amount: Number(raw.amount) || 0,
+        paidBy: raw.paidBy || raw.payer || "",
+        splitAmong: Array.isArray(splitList) && splitList.length > 0 ? splitList : fallbackMembers,
+        date: raw.date || "",
+        createdAt: raw.createdAt || "",
+        _source: source
+      };
+    }
+
+    function rebuildMergedExpenses() {
+      const members = Array.isArray(currentGroupData?.members) ? currentGroupData.members : [];
+      const byId = new Map();
+
+      // 1. Add embedded array expenses first (tagged as 'array')
+      const arrayList = Array.isArray(currentGroupData?.expenses) ? currentGroupData.expenses : [];
+      arrayList.forEach(item => {
+        if (!item) return;
+        const norm = normalizeExpense(item, "array", members);
+        byId.set(norm.id, norm);
+      });
+
+      // 2. Add subcollection expenses (tagged as 'subcollection', takes precedence if same id)
+      subcollectionExpenses.forEach(item => {
+        if (!item) return;
+        const norm = normalizeExpense(item, "subcollection", members);
+        byId.set(norm.id, norm);
+      });
+
+      // 3. Sort client-side by date descending, then createdAt descending
+      mergedExpenses = Array.from(byId.values()).sort(
+        (a, b) => (b.date || "").localeCompare(a.date || "") || (b.createdAt || "").localeCompare(a.createdAt || "")
+      );
+    }
+
+    // ==================== ACTIVITY LOG ENGINE (SUPPORTS activityLog & activities) ====================
+    function getGroupActivityLogs(groupData) {
+      if (!groupData) return [];
+      const logA = Array.isArray(groupData.activityLog) ? groupData.activityLog : [];
+      const logB = Array.isArray(groupData.activities) ? groupData.activities : [];
+      if (logB.length === 0) return logA;
+      if (logA.length === 0) return logB;
+
+      // Merge & deduplicate by id or timestamp+message
+      const seen = new Set();
+      const combined = [];
+      [...logA, ...logB].forEach(item => {
+        if (!item) return;
+        const key = item.id || `${item.timestamp}_${item.message}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          combined.push(item);
+        }
+      });
+      return combined.sort((a, b) => (b.timestamp || "").localeCompare(a.timestamp || ""));
+    }
+
     function buildActivityEntry({ type, actor, message, details = "" }) {
       const category = type.startsWith("expense_") ? "expenses" : (type.startsWith("member_") ? "members" : "group");
       return {
@@ -1049,7 +1139,7 @@
 
     function renderActivityLogModal() {
       if (!currentGroupData) return;
-      const logs = Array.isArray(currentGroupData.activityLog) ? currentGroupData.activityLog : [];
+      const logs = getGroupActivityLogs(currentGroupData);
 
       ["all", "expenses", "members", "group"].forEach(cat => {
         const btn = document.getElementById(`act-filter-${cat}`);
@@ -1099,7 +1189,7 @@
     onAuthStateChanged(auth, (user) => {
       currentUser = user;
       if (!user) {
-        if (unsubGroup) { unsubGroup(); unsubGroup = null; }
+        cleanupListeners();
 
         const pendingCode = sessionStorage.getItem(SS_PENDING_GROUP);
         const inviteBanner = document.getElementById("auth-invite-banner");
@@ -1170,8 +1260,11 @@
 
     window.handleSignOut = async () => {
       closeProfileModal();
+      cleanupListeners();
       currentGroupCode = null;
       currentGroupData = null;
+      subcollectionExpenses = [];
+      mergedExpenses = [];
       try {
         await signOut(auth);
         showToast("Signed out");
@@ -1221,9 +1314,11 @@
     };
 
     window.goBackHome = () => {
-      if (unsubGroup) { unsubGroup(); unsubGroup = null; }
+      cleanupListeners();
       currentGroupCode = null;
       currentGroupData = null;
+      subcollectionExpenses = [];
+      mergedExpenses = [];
       clearGroupQueryParam();
       renderHomeView();
     };
@@ -1273,7 +1368,6 @@
           name: groupName,
           code,
           members: membersArr,
-          expenses: [],
           activityLog: [initialLog],
           createdAt: now,
           updatedAt: now,
@@ -1351,7 +1445,7 @@
       const members = Array.isArray(pendingPickGroupData?.members) ? [...pendingPickGroupData.members] : [];
       if (!members.includes(newName)) {
         members.push(newName);
-        const existingLogs = Array.isArray(pendingPickGroupData?.activityLog) ? pendingPickGroupData.activityLog : [];
+        const existingLogs = getGroupActivityLogs(pendingPickGroupData);
         const logEntry = buildActivityEntry({
           type: "member_added",
           actor: newName,
@@ -1391,12 +1485,15 @@
 
     function openGroup(code) {
       if (!currentUser) return;
+      cleanupListeners();
       currentGroupCode = code;
-      if (unsubGroup) unsubGroup();
+      subcollectionExpenses = [];
+      mergedExpenses = [];
 
       showView("view-group");
       switchTab("expenses");
 
+      // 1. Listen to Group Document (name, members, activityLog/activities, and any embedded expenses array)
       unsubGroup = onSnapshot(
         getGroupDocRef(code),
         (snap) => {
@@ -1413,21 +1510,32 @@
           if (!contributionFilterMember || !members.includes(contributionFilterMember)) {
             contributionFilterMember = activeMemberName;
           }
+          rebuildMergedExpenses();
           renderAllGroupViews();
+        },
+        (err) => handleFirestoreError(err)
+      );
+
+      // 2. Listen to Expenses Subcollection (no orderBy to avoid index errors; sorted client-side)
+      unsubExpenses = onSnapshot(
+        getExpensesColRef(code),
+        (snap) => {
+          const list = [];
+          snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+          subcollectionExpenses = list;
+          rebuildMergedExpenses();
+          if (currentGroupData) {
+            renderAllGroupViews();
+          }
         },
         (err) => handleFirestoreError(err)
       );
     }
 
     // ==================== CENTRALIZED FINANCIAL ENGINE ====================
-    function getSortedExpenses(group) {
-      const list = Array.isArray(group?.expenses) ? [...group.expenses] : [];
-      return list.sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.createdAt || "").localeCompare(a.createdAt || ""));
-    }
-
-    function computeGroupFinancials(group) {
-      const members = Array.isArray(group?.members) ? group.members : [];
-      const expenses = getSortedExpenses(group);
+    function computeGroupFinancials() {
+      const members = Array.isArray(currentGroupData?.members) ? currentGroupData.members : [];
+      const expenses = mergedExpenses;
       const memberStats = {};
 
       members.forEach(m => {
@@ -1440,11 +1548,13 @@
         const amt = Number(exp.amount) || 0;
         totalSpend += amt;
 
-        if (!memberStats[exp.paidBy]) {
-          memberStats[exp.paidBy] = { paid: 0, share: 0, net: 0, paidExpenses: [], sharedExpenses: [] };
+        if (exp.paidBy) {
+          if (!memberStats[exp.paidBy]) {
+            memberStats[exp.paidBy] = { paid: 0, share: 0, net: 0, paidExpenses: [], sharedExpenses: [] };
+          }
+          memberStats[exp.paidBy].paid += amt;
+          memberStats[exp.paidBy].paidExpenses.push(exp);
         }
-        memberStats[exp.paidBy].paid += amt;
-        memberStats[exp.paidBy].paidExpenses.push(exp);
 
         const splitList = Array.isArray(exp.splitAmong) && exp.splitAmong.length > 0 ? exp.splitAmong : members;
         const perPerson = splitList.length > 0 ? amt / splitList.length : 0;
@@ -1497,7 +1607,7 @@
       };
     }
 
-    // ==================== CONTRIBUTIONS SCREEN RENDERER (v1.6.0) ====================
+    // ==================== CONTRIBUTIONS SCREEN RENDERER ====================
     function renderContributionsHTML(memberName, stats, memberTransfers) {
       const isSelf = memberName === activeMemberName;
       const safeStats = stats || { paid: 0, share: 0, net: 0, paidExpenses: [], sharedExpenses: [] };
@@ -1582,7 +1692,7 @@
         </div>
       `;
 
-      // 4. All Spends (Paid by member) — clickable card -> View Mode, pencil -> Edit Mode
+      // 4. All Spends (Paid by member)
       const paidList = safeStats.paidExpenses;
       const spendsBlock = `
         <div id="contrib-paid-section" class="space-y-2 rounded-2xl transition-all scroll-mt-20">
@@ -1593,14 +1703,14 @@
           ${paidList.length === 0
             ? `<div class="bg-white rounded-2xl p-5 border border-slate-200/80 text-center text-xs text-slate-400">No expenses paid yet.</div>`
             : paidList.map(exp => `
-                <div onclick="openViewExpenseModal('${exp.id}')" class="cursor-pointer bg-white hover:bg-indigo-50/30 active:scale-[0.99] rounded-2xl p-3.5 border border-slate-200/80 hover:border-indigo-200 shadow-sm flex items-center justify-between gap-3 transition-all">
+                <div onclick="openViewExpenseModal('${escapeHtml(exp.id)}')" class="cursor-pointer bg-white hover:bg-indigo-50/30 active:scale-[0.99] rounded-2xl p-3.5 border border-slate-200/80 hover:border-indigo-200 shadow-sm flex items-center justify-between gap-3 transition-all">
                   <div class="min-w-0 flex-1">
                     <p class="font-semibold text-sm text-slate-900 truncate">${escapeHtml(exp.description)}</p>
                     <p class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(exp.date || "")} • Split among ${exp.splitAmong?.length || 1}</p>
                   </div>
                   <div class="flex items-center gap-1.5 shrink-0">
                     <span class="font-display font-bold text-sm text-slate-900">${formatINR(exp.amount)}</span>
-                    <button type="button" onclick="event.stopPropagation(); openEditExpenseModal('${exp.id}')" title="Edit Expense" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors">
+                    <button type="button" onclick="event.stopPropagation(); openEditExpenseModal('${escapeHtml(exp.id)}')" title="Edit Expense" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors">
                       <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" /></svg>
                     </button>
                   </div>
@@ -1609,7 +1719,7 @@
         </div>
       `;
 
-      // 5. NEW Bottom Section: Expenses where member is included in splitAmong
+      // 5. Shared Expenses Section (Expenses where member is included in splitAmong)
       const sharedList = safeStats.sharedExpenses;
       const sharedBlock = `
         <div id="contrib-shared-section" class="space-y-2 rounded-2xl transition-all scroll-mt-20 pt-1">
@@ -1620,7 +1730,7 @@
           ${sharedList.length === 0
             ? `<div class="bg-white rounded-2xl p-5 border border-slate-200/80 text-center text-xs text-slate-400">No shared expenses yet.</div>`
             : sharedList.map(exp => `
-                <div onclick="openViewExpenseModal('${exp.id}')" class="cursor-pointer bg-white hover:bg-indigo-50/30 active:scale-[0.99] rounded-2xl p-3.5 border border-slate-200/80 hover:border-indigo-200 shadow-sm flex items-center justify-between gap-3 transition-all">
+                <div onclick="openViewExpenseModal('${escapeHtml(exp.id)}')" class="cursor-pointer bg-white hover:bg-indigo-50/30 active:scale-[0.99] rounded-2xl p-3.5 border border-slate-200/80 hover:border-indigo-200 shadow-sm flex items-center justify-between gap-3 transition-all">
                   <div class="min-w-0 flex-1">
                     <p class="font-semibold text-sm text-slate-900 truncate">${escapeHtml(exp.description)}</p>
                     <p class="text-[11px] text-slate-500 mt-0.5">Paid by <strong class="text-slate-700">${escapeHtml(exp.paidBy)}</strong> • ${escapeHtml(exp.date || "")}</p>
@@ -1630,7 +1740,7 @@
                     </div>
                   </div>
                   <div class="flex items-center gap-1 shrink-0">
-                    <button type="button" onclick="event.stopPropagation(); openEditExpenseModal('${exp.id}')" title="Edit Expense" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors">
+                    <button type="button" onclick="event.stopPropagation(); openEditExpenseModal('${escapeHtml(exp.id)}')" title="Edit Expense" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors">
                       <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" /></svg>
                     </button>
                   </div>
@@ -1646,7 +1756,7 @@
     function renderAllGroupViews() {
       if (!currentGroupData) return;
       const members = Array.isArray(currentGroupData.members) ? currentGroupData.members : [];
-      const financials = computeGroupFinancials(currentGroupData);
+      const financials = computeGroupFinancials();
       const { totalSpend, expenses, memberStats, transfers } = financials;
 
       const myStats = memberStats[activeMemberName] || { paid: 0, share: 0, net: 0, paidExpenses: [], sharedExpenses: [] };
@@ -1671,7 +1781,7 @@
       document.getElementById("card-expense-count").innerHTML = `<span>${expenses.length} ${expenses.length === 1 ? "expense" : "expenses"}</span><span class="text-white/80">↓</span>`;
       document.getElementById("card-your-contribution").textContent = formatINR(myStats.paid);
 
-      // Tab 1: All Expenses List (card click -> View Mode, pencil -> Edit Mode, trash -> Delete)
+      // Tab 1: All Expenses List
       const expContainer = document.getElementById("expenses-list");
       if (expenses.length === 0) {
         expContainer.innerHTML = `
@@ -1685,7 +1795,7 @@
           const perPerson = splitArr.length > 0 ? exp.amount / splitArr.length : 0;
           const splitText = splitArr.length === members.length ? `All (${splitArr.length})` : splitArr.join(", ");
           return `
-            <div onclick="openViewExpenseModal('${exp.id}')" class="cursor-pointer bg-white hover:bg-indigo-50/30 active:scale-[0.99] rounded-2xl p-4 border border-slate-200/80 hover:border-indigo-200 shadow-sm flex items-center justify-between gap-3 transition-all">
+            <div onclick="openViewExpenseModal('${escapeHtml(exp.id)}')" class="cursor-pointer bg-white hover:bg-indigo-50/30 active:scale-[0.99] rounded-2xl p-4 border border-slate-200/80 hover:border-indigo-200 shadow-sm flex items-center justify-between gap-3 transition-all">
               <div class="min-w-0 flex-1">
                 <p class="font-semibold text-sm text-slate-900 truncate">${escapeHtml(exp.description)}</p>
                 <p class="text-[11px] text-slate-500 mt-0.5">Paid by <strong class="text-slate-800">${escapeHtml(exp.paidBy)}</strong> • ${escapeHtml(exp.date || "")}</p>
@@ -1693,10 +1803,10 @@
               </div>
               <div class="flex items-center gap-1 shrink-0">
                 <span class="font-display font-bold text-sm text-slate-900 mr-1">${formatINR(exp.amount)}</span>
-                <button type="button" onclick="event.stopPropagation(); openEditExpenseModal('${exp.id}')" title="Edit" class="p-2 rounded-xl text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors">
+                <button type="button" onclick="event.stopPropagation(); openEditExpenseModal('${escapeHtml(exp.id)}')" title="Edit" class="p-2 rounded-xl text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors">
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" /></svg>
                 </button>
-                <button type="button" onclick="event.stopPropagation(); confirmDeleteExpense('${exp.id}')" title="Delete" class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors">
+                <button type="button" onclick="event.stopPropagation(); confirmDeleteExpense('${escapeHtml(exp.id)}')" title="Delete" class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors">
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" /></svg>
                 </button>
               </div>
@@ -1765,7 +1875,7 @@
       settleContentEl.innerHTML = transfersHTML + balancesHTML;
 
       // Settings: Activity Log Count & Members List
-      const logCount = Array.isArray(currentGroupData.activityLog) ? currentGroupData.activityLog.length : 0;
+      const logCount = getGroupActivityLogs(currentGroupData).length;
       const actCountEl = document.getElementById("settings-activity-count");
       if (actCountEl) actCountEl.textContent = `${logCount} ${logCount === 1 ? "event" : "events"}`;
 
@@ -1804,8 +1914,7 @@
 
     // ==================== EXPENSE VIEW MODE MODAL ====================
     window.openViewExpenseModal = (expenseId) => {
-      const expenses = Array.isArray(currentGroupData?.expenses) ? currentGroupData.expenses : [];
-      const exp = expenses.find(e => e.id === expenseId);
+      const exp = mergedExpenses.find(e => e.id === expenseId);
       if (!exp) return;
 
       const members = Array.isArray(currentGroupData?.members) ? currentGroupData.members : [];
@@ -1837,7 +1946,7 @@
       document.getElementById("modal-view-expense").classList.add("hidden");
     };
 
-    // ==================== ADD / EDIT / DELETE EXPENSE ====================
+    // ==================== ADD / EDIT / DELETE EXPENSE (DUAL-SOURCE SAFE) ====================
     function populateExpenseFormOptions(selectedSplit = null, selectedPaidBy = null) {
       const members = currentGroupData?.members || [];
       const paidBySelect = document.getElementById("expense-paid-by");
@@ -1892,6 +2001,7 @@
     window.openAddExpenseModal = () => {
       document.getElementById("modal-expense-title").textContent = "Add Expense";
       document.getElementById("expense-edit-id").value = "";
+      document.getElementById("expense-edit-source").value = "subcollection";
       document.getElementById("expense-desc").value = "";
       document.getElementById("expense-amount").value = "";
       document.getElementById("expense-date").value = todayLocalISO();
@@ -1901,11 +2011,11 @@
     };
 
     window.openEditExpenseModal = (expenseId) => {
-      const expenses = Array.isArray(currentGroupData?.expenses) ? currentGroupData.expenses : [];
-      const exp = expenses.find(e => e.id === expenseId);
+      const exp = mergedExpenses.find(e => e.id === expenseId);
       if (!exp) return;
       document.getElementById("modal-expense-title").textContent = "Edit Expense";
       document.getElementById("expense-edit-id").value = exp.id;
+      document.getElementById("expense-edit-source").value = exp._source || "subcollection";
       document.getElementById("expense-desc").value = exp.description || "";
       document.getElementById("expense-amount").value = exp.amount || "";
       document.getElementById("expense-date").value = exp.date || todayLocalISO();
@@ -1920,6 +2030,7 @@
       if (!currentUser || !currentGroupCode || !currentGroupData) return;
 
       const editId = document.getElementById("expense-edit-id").value;
+      const editSource = document.getElementById("expense-edit-source").value || "subcollection";
       const description = document.getElementById("expense-desc").value.trim();
       const amount = parseFloat(document.getElementById("expense-amount").value);
       const date = document.getElementById("expense-date").value || todayLocalISO();
@@ -1931,50 +2042,74 @@
       if (splitAmong.length === 0) { showToast("Select at least 1 member to split with", true); return; }
 
       const now = new Date().toISOString();
-      const existingExpenses = Array.isArray(currentGroupData.expenses) ? [...currentGroupData.expenses] : [];
-      const existingLogs = Array.isArray(currentGroupData.activityLog) ? [...currentGroupData.activityLog] : [];
+      const existingLogs = getGroupActivityLogs(currentGroupData);
       let logEntry;
 
-      if (editId) {
-        const idx = existingExpenses.findIndex(x => x.id === editId);
-        if (idx === -1) return;
-        const prev = existingExpenses[idx];
-        const diffs = [];
-        if (prev.description !== description) diffs.push(`Title: "${prev.description}" → "${description}"`);
-        if (Number(prev.amount) !== Number(amount)) diffs.push(`Amount: ${formatINR(prev.amount)} → ${formatINR(amount)}`);
-        if (prev.paidBy !== paidBy) diffs.push(`Paid by: ${prev.paidBy} → ${paidBy}`);
-        if ((prev.splitAmong || []).join(",") !== splitAmong.join(",")) diffs.push(`Split: ${prev.splitAmong?.length || 0} → ${splitAmong.length}`);
-
-        existingExpenses[idx] = { ...prev, description, amount, date, paidBy, splitAmong, updatedAt: now };
-        logEntry = buildActivityEntry({
-          type: "expense_updated",
-          message: `Updated "${description}" (${formatINR(amount)})`,
-          details: diffs.length > 0 ? diffs.join(" • ") : `Paid by ${paidBy} • Split among ${splitAmong.length}`
-        });
-      } else {
-        existingExpenses.unshift({
-          id: "exp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-          description,
-          amount,
-          date,
-          paidBy,
-          splitAmong,
-          createdAt: now
-        });
-        logEntry = buildActivityEntry({
-          type: "expense_added",
-          message: `Added "${description}" (${formatINR(amount)})`,
-          details: `Paid by ${paidBy} • Split among ${splitAmong.length}`
-        });
-      }
-
       try {
-        await updateDoc(getGroupDocRef(currentGroupCode), {
-          expenses: existingExpenses,
-          activityLog: [logEntry, ...existingLogs].slice(0, MAX_ACTIVITY_LOGS),
-          updatedAt: now
-        });
-        showToast(editId ? "Expense updated!" : "Expense added!");
+        if (editId) {
+          const prev = mergedExpenses.find(x => x.id === editId);
+          const diffs = [];
+          if (prev) {
+            if (prev.description !== description) diffs.push(`Title: "${prev.description}" → "${description}"`);
+            if (Number(prev.amount) !== Number(amount)) diffs.push(`Amount: ${formatINR(prev.amount)} → ${formatINR(amount)}`);
+            if (prev.paidBy !== paidBy) diffs.push(`Paid by: ${prev.paidBy} → ${paidBy}`);
+            if ((prev.splitAmong || []).join(",") !== splitAmong.join(",")) diffs.push(`Split: ${prev.splitAmong?.length || 0} → ${splitAmong.length}`);
+          }
+
+          logEntry = buildActivityEntry({
+            type: "expense_updated",
+            message: `Updated "${description}" (${formatINR(amount)})`,
+            details: diffs.length > 0 ? diffs.join(" • ") : `Paid by ${paidBy} • Split among ${splitAmong.length}`
+          });
+
+          if (editSource === "array") {
+            const arr = Array.isArray(currentGroupData.expenses) ? [...currentGroupData.expenses] : [];
+            const idx = arr.findIndex(x => x.id === editId);
+            if (idx >= 0) {
+              arr[idx] = { ...arr[idx], description, amount, date, paidBy, splitAmong, updatedAt: now };
+            }
+            await updateDoc(getGroupDocRef(currentGroupCode), {
+              expenses: arr,
+              activityLog: [logEntry, ...existingLogs].slice(0, MAX_ACTIVITY_LOGS),
+              updatedAt: now
+            });
+          } else {
+            await updateDoc(getExpenseDocRef(currentGroupCode, editId), {
+              description,
+              amount,
+              date,
+              paidBy,
+              splitAmong,
+              updatedAt: now
+            });
+            await updateDoc(getGroupDocRef(currentGroupCode), {
+              activityLog: [logEntry, ...existingLogs].slice(0, MAX_ACTIVITY_LOGS),
+              updatedAt: now
+            });
+          }
+          showToast("Expense updated!");
+        } else {
+          // New expenses are saved to the groups/{code}/expenses subcollection
+          await addDoc(getExpensesColRef(currentGroupCode), {
+            description,
+            amount,
+            date,
+            paidBy,
+            splitAmong,
+            createdAt: now,
+            updatedAt: now
+          });
+          logEntry = buildActivityEntry({
+            type: "expense_added",
+            message: `Added "${description}" (${formatINR(amount)})`,
+            details: `Paid by ${paidBy} • Split among ${splitAmong.length}`
+          });
+          await updateDoc(getGroupDocRef(currentGroupCode), {
+            activityLog: [logEntry, ...existingLogs].slice(0, MAX_ACTIVITY_LOGS),
+            updatedAt: now
+          });
+          showToast("Expense added!");
+        }
         closeExpenseModal();
       } catch (err) {
         handleFirestoreError(err);
@@ -1987,24 +2122,31 @@
         "This will permanently remove the expense for everyone in the group.",
         async () => {
           if (!currentGroupData || !currentGroupCode) return;
-          const existingExpenses = Array.isArray(currentGroupData.expenses) ? [...currentGroupData.expenses] : [];
-          const target = existingExpenses.find(x => x.id === expenseId);
-          const updatedExpenses = existingExpenses.filter(x => x.id !== expenseId);
-          const existingLogs = Array.isArray(currentGroupData.activityLog) ? [...currentGroupData.activityLog] : [];
-          const logEntry = target
-            ? buildActivityEntry({
-                type: "expense_deleted",
-                message: `Deleted "${target.description}" (${formatINR(target.amount)})`,
-                details: `Was paid by ${target.paidBy}`
-              })
-            : null;
+          const target = mergedExpenses.find(x => x.id === expenseId);
+          if (!target) return;
+
+          const existingLogs = getGroupActivityLogs(currentGroupData);
+          const logEntry = buildActivityEntry({
+            type: "expense_deleted",
+            message: `Deleted "${target.description}" (${formatINR(target.amount)})`,
+            details: `Was paid by ${target.paidBy}`
+          });
 
           try {
-            await updateDoc(getGroupDocRef(currentGroupCode), {
-              expenses: updatedExpenses,
-              activityLog: (logEntry ? [logEntry, ...existingLogs] : existingLogs).slice(0, MAX_ACTIVITY_LOGS),
-              updatedAt: new Date().toISOString()
-            });
+            if (target._source === "array") {
+              const arr = (Array.isArray(currentGroupData.expenses) ? currentGroupData.expenses : []).filter(x => x.id !== expenseId);
+              await updateDoc(getGroupDocRef(currentGroupCode), {
+                expenses: arr,
+                activityLog: [logEntry, ...existingLogs].slice(0, MAX_ACTIVITY_LOGS),
+                updatedAt: new Date().toISOString()
+              });
+            } else {
+              await deleteDoc(getExpenseDocRef(currentGroupCode, expenseId));
+              await updateDoc(getGroupDocRef(currentGroupCode), {
+                activityLog: [logEntry, ...existingLogs].slice(0, MAX_ACTIVITY_LOGS),
+                updatedAt: new Date().toISOString()
+              });
+            }
             showToast("Expense deleted");
           } catch (err) {
             handleFirestoreError(err);
@@ -2015,7 +2157,7 @@
 
     // ==================== SETTLEMENT SUMMARY COPY ====================
     window.copySettlementSummary = () => {
-      const { totalSpend, transfers } = computeGroupFinancials(currentGroupData);
+      const { totalSpend, transfers } = computeGroupFinancials();
       let text = `*${currentGroupData?.name || "SplitCircle"} — Settlement Summary*\nTotal Group Spend: ${formatINR(totalSpend)}\n\n`;
       if (transfers.length === 0) {
         text += "Everyone is settled up!";
@@ -2074,7 +2216,7 @@
       if (members.includes(name)) { showToast("Member already exists", true); return; }
       members.push(name);
 
-      const existingLogs = Array.isArray(currentGroupData.activityLog) ? currentGroupData.activityLog : [];
+      const existingLogs = getGroupActivityLogs(currentGroupData);
       const logEntry = buildActivityEntry({
         type: "member_added",
         message: `Added member "${name}"`,
@@ -2096,12 +2238,11 @@
 
     window.confirmDeleteMember = (memberName) => {
       const members = currentGroupData?.members || [];
-      const expenses = Array.isArray(currentGroupData?.expenses) ? currentGroupData.expenses : [];
       if (members.length <= 1) {
         showToast("Group must have at least 1 member", true);
         return;
       }
-      const isLinked = expenses.some(
+      const isLinked = mergedExpenses.some(
         exp => exp.paidBy === memberName || (Array.isArray(exp.splitAmong) && exp.splitAmong.includes(memberName))
       );
       if (isLinked) {
@@ -2116,7 +2257,7 @@
           const updatedMembers = members.filter(m => m !== memberName);
           if (activeMemberName === memberName) activeMemberName = updatedMembers[0] || "";
           if (contributionFilterMember === memberName) contributionFilterMember = activeMemberName;
-          const existingLogs = Array.isArray(currentGroupData?.activityLog) ? currentGroupData.activityLog : [];
+          const existingLogs = getGroupActivityLogs(currentGroupData);
           const logEntry = buildActivityEntry({
             type: "member_deleted",
             message: `Removed member "${memberName}"`,
@@ -2137,11 +2278,13 @@
     };
 
     window.exportBackupJSON = () => {
+      const cleanExpenses = mergedExpenses.map(({ _source, ...rest }) => rest);
       const backup = {
         app: "SplitCircle",
-        version: "1.6.0",
+        version: "1.6.1",
         exportedAt: new Date().toISOString(),
-        group: currentGroupData
+        group: { ...currentGroupData, expenses: cleanExpenses },
+        expenses: cleanExpenses
       };
       const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
@@ -2158,9 +2301,9 @@
       if (!file || !currentGroupCode || !currentGroupData) return;
       try {
         const data = JSON.parse(await file.text());
-        const importedExpenses = Array.isArray(data.group?.expenses)
-          ? data.group.expenses
-          : (Array.isArray(data.expenses) ? data.expenses : null);
+        const importedExpenses = Array.isArray(data.expenses)
+          ? data.expenses
+          : (Array.isArray(data.group?.expenses) ? data.group.expenses : null);
         if (!importedExpenses) throw new Error("Invalid backup file");
 
         const now = new Date().toISOString();
@@ -2168,26 +2311,33 @@
           ? Array.from(new Set([...(currentGroupData.members || []), ...data.group.members]))
           : (currentGroupData.members || []);
 
-        const normalizedExpenses = importedExpenses.map((exp, idx) => ({
-          ...exp,
-          id: exp.id || `restored_${Date.now()}_${idx}`,
-          createdAt: exp.createdAt || now
-        }));
+        // Save restored expenses to subcollection
+        for (const exp of importedExpenses) {
+          const { id, _source, ...expData } = exp;
+          await addDoc(getExpensesColRef(currentGroupCode), {
+            description: expData.description || expData.title || "Untitled Expense",
+            amount: Number(expData.amount) || 0,
+            date: expData.date || todayLocalISO(),
+            paidBy: expData.paidBy || expData.payer || mergedMembers[0] || "",
+            splitAmong: Array.isArray(expData.splitAmong) ? expData.splitAmong : mergedMembers,
+            createdAt: expData.createdAt || now,
+            updatedAt: now
+          });
+        }
 
-        const existingLogs = Array.isArray(currentGroupData.activityLog) ? currentGroupData.activityLog : [];
+        const existingLogs = getGroupActivityLogs(currentGroupData);
         const logEntry = buildActivityEntry({
           type: "backup_restored",
-          message: `Restored backup (${normalizedExpenses.length} expenses)`,
+          message: `Restored backup (${importedExpenses.length} expenses)`,
           details: `From file: ${file.name}`
         });
 
         await updateDoc(getGroupDocRef(currentGroupCode), {
           members: mergedMembers,
-          expenses: normalizedExpenses,
           activityLog: [logEntry, ...existingLogs].slice(0, MAX_ACTIVITY_LOGS),
           updatedAt: now
         });
-        showToast(`Restored ${normalizedExpenses.length} expenses!`);
+        showToast(`Restored ${importedExpenses.length} expenses!`);
         closeSettingsModal();
       } catch (err) {
         if (!handleFirestoreError(err)) showToast("Invalid backup JSON file", true);
@@ -2201,14 +2351,21 @@
         "This will permanently delete all expenses in this group while keeping the group and members. Export a JSON backup first if needed.",
         async () => {
           if (!currentGroupCode || !currentGroupData) return;
-          const prevCount = Array.isArray(currentGroupData.expenses) ? currentGroupData.expenses.length : 0;
-          const existingLogs = Array.isArray(currentGroupData.activityLog) ? currentGroupData.activityLog : [];
+          const prevCount = mergedExpenses.length;
+          const existingLogs = getGroupActivityLogs(currentGroupData);
           const logEntry = buildActivityEntry({
             type: "expenses_reset",
             message: "Reset all group expenses",
             details: `Cleared ${prevCount} ${prevCount === 1 ? "expense" : "expenses"}`
           });
           try {
+            // 1. Delete all docs in subcollection
+            const snap = await getDocs(getExpensesColRef(currentGroupCode));
+            const deletions = [];
+            snap.forEach(d => deletions.push(deleteDoc(d.ref)));
+            await Promise.all(deletions);
+
+            // 2. Also clear any embedded expenses array on the group doc
             await updateDoc(getGroupDocRef(currentGroupCode), {
               expenses: [],
               activityLog: [logEntry, ...existingLogs].slice(0, MAX_ACTIVITY_LOGS),
