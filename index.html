@@ -98,7 +98,7 @@
       <div class="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm my-6 space-y-4">
         <div class="text-center">
           <h2 class="font-display font-bold text-base text-slate-900">Sign in to continue</h2>
-          <p class="text-xs text-slate-500 mt-1">1-tap Google Sign-In keeps your group's shared expenses private and synced.</p>
+          <p class="text-xs text-slate-500 mt-1">1-tap Google Sign-In keeps your group's shared expenses private and synced across devices.</p>
         </div>
 
         <button id="btn-google-signin" type="button" onclick="handleGoogleSignIn()" class="w-full py-3.5 px-4 rounded-2xl bg-white hover:bg-slate-50 active:scale-[0.98] border-2 border-slate-200 hover:border-indigo-300 text-slate-800 font-semibold text-sm shadow-sm flex items-center justify-center gap-3 transition-all">
@@ -112,11 +112,16 @@
         </button>
 
         <div id="auth-error-box" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs leading-relaxed"></div>
+
+        <p class="text-[11px] text-center text-slate-400">
+          By signing in, you agree to our
+          <a href="./privacy.html" target="_blank" rel="noopener noreferrer" class="text-indigo-600 font-semibold hover:underline">Privacy Policy</a>.
+        </p>
       </div>
 
       <!-- Footer -->
       <div class="pb-2 text-center text-[11px] text-slate-400">
-        SplitCircle v1.8.0 • <strong class="text-indigo-600">dura apps</strong> by Ram Nalam
+        SplitCircle v1.8.1 • <strong class="text-indigo-600">dura apps</strong> by Ram Nalam
       </div>
     </div>
 
@@ -132,7 +137,7 @@
         <div>
           <h2 class="font-display font-bold text-xl text-slate-900">Access Not Authorized Yet</h2>
           <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">
-            This private SplitCircle database is protected by an email whitelist. Copy your Gmail below and send it to <strong class="text-slate-700">Ram Nalam</strong> to get added.
+            This private SplitCircle database is protected by access rules. Copy your Gmail below and send it to <strong class="text-slate-700">Ram Nalam</strong> to get added.
           </p>
         </div>
 
@@ -157,17 +162,22 @@
     <!-- ==================== VIEW 3: HOME / MY GROUPS ==================== -->
     <div id="view-landing" class="hidden flex-1 flex flex-col p-5 space-y-5 animate-fade-in">
       <!-- Top Profile Bar -->
-      <div class="flex items-center justify-between bg-white rounded-2xl p-3 border border-slate-200/80 shadow-sm">
-        <div class="flex items-center gap-2.5 min-w-0">
+      <div class="flex items-center justify-between bg-white rounded-2xl p-3 border border-slate-200/80 shadow-sm gap-2">
+        <button type="button" onclick="openProfileModal()" class="flex items-center gap-2.5 min-w-0 text-left flex-1">
           <div id="landing-avatar" class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 font-bold text-sm flex items-center justify-center overflow-hidden shrink-0">U</div>
           <div class="min-w-0">
             <p id="landing-user-name" class="text-xs font-bold text-slate-900 truncate">User</p>
             <p id="landing-user-email" class="text-[11px] text-slate-500 truncate">user@gmail.com</p>
           </div>
-        </div>
-        <button type="button" onclick="handleSignOut()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-600 text-xs font-semibold transition-colors shrink-0">
-          Sign Out
         </button>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="openProfileModal()" class="px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition-colors">
+            Account
+          </button>
+          <button type="button" onclick="handleSignOut()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-600 text-xs font-semibold transition-colors">
+            Sign Out
+          </button>
+        </div>
       </div>
 
       <!-- MY GROUPS LIST -->
@@ -221,16 +231,19 @@
         </div>
       </div>
 
-      <!-- Share App Link Footer -->
-      <div class="pt-1 flex items-center justify-center">
+      <!-- Share App Link & Privacy Footer -->
+      <div class="pt-1 flex items-center justify-center gap-3">
         <button type="button" onclick="shareAppHomeLink()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-slate-200/80 text-slate-600 hover:text-indigo-600 text-xs font-semibold shadow-sm transition-all">
           <svg class="w-3.5 h-3.5 text-indigo-500" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7.217 10.907a2.25 2.25 0 100 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186l9.566-5.314m-9.566 7.5l9.566 5.314m0 0a2.25 2.25 0 103.935 2.186 2.25 2.25 0 00-3.935-2.186zm0-12.814a2.25 2.25 0 103.933-2.185 2.25 2.25 0 00-3.933 2.185z" /></svg>
           <span>Share App Link</span>
         </button>
+        <a href="./privacy.html" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-xl bg-white border border-slate-200/80 text-slate-500 hover:text-indigo-600 text-xs font-semibold shadow-sm transition-all">
+          Privacy Policy
+        </a>
       </div>
 
       <div class="pb-4 text-center text-[11px] text-slate-400">
-        SplitCircle v1.8.0 • <span class="text-indigo-600 font-semibold">dura apps</span> by <strong class="text-slate-600">Ram Nalam</strong>
+        SplitCircle v1.8.1 • <span class="text-indigo-600 font-semibold">dura apps</span> by <strong class="text-slate-600">Ram Nalam</strong>
       </div>
     </div>
 
@@ -300,10 +313,11 @@
           </div>
         </div>
 
-        <!-- Viewing As Selector Bar -->
-        <div id="viewing-as-bar" class="flex items-center gap-2 bg-indigo-50/70 border border-indigo-100 rounded-xl px-2.5 py-1.5">
-          <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-600 shrink-0">Viewing as:</span>
-          <div id="viewing-as-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
+        <!-- Viewing As Dropdown Bar (Scalable for 50+ members; hidden on Settle tab) -->
+        <div id="viewing-as-bar" class="flex items-center justify-between gap-2 bg-indigo-50/70 border border-indigo-100 rounded-xl px-3 py-1.5">
+          <label for="viewing-as-select" class="text-[10px] font-bold uppercase tracking-wider text-indigo-600 shrink-0">Viewing as:</label>
+          <select id="viewing-as-select" onchange="switchActiveMember(this.value)" class="flex-1 max-w-[200px] px-2.5 py-1 rounded-lg bg-white border border-indigo-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-indigo-500 truncate">
+          </select>
         </div>
       </header>
 
@@ -348,14 +362,6 @@
             </div>
             <div class="h-5 w-16 bg-slate-200 rounded-md shrink-0"></div>
           </div>
-          <div class="bg-white rounded-2xl p-4 border border-slate-200/80 flex items-center justify-between gap-3">
-            <div class="space-y-2 flex-1">
-              <div class="h-4 w-44 bg-slate-200 rounded-md"></div>
-              <div class="h-3 w-32 bg-slate-100 rounded-md"></div>
-              <div class="h-3 w-40 bg-slate-100 rounded-md"></div>
-            </div>
-            <div class="h-5 w-16 bg-slate-200 rounded-md shrink-0"></div>
-          </div>
         </div>
       </div>
 
@@ -364,6 +370,9 @@
 
         <!-- ========== TAB 1: DASHBOARD (EXPENSES) ========== -->
         <section id="tab-dashboard" class="space-y-4 animate-fade-in">
+          <!-- Identity Binding Banner (shown only if currentUser.uid is not yet bound) -->
+          <div id="dashboard-identity-banner"></div>
+
           <!-- Two Interactive Summary Cards -->
           <div class="grid grid-cols-2 gap-3">
             <button type="button" onclick="focusAllExpenses()" class="text-left rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-700 p-4 text-white shadow-lg shadow-indigo-900/15 hover:brightness-105 active:scale-[0.98] transition-all flex flex-col justify-between">
@@ -419,12 +428,15 @@
           <div id="contributions-content" class="space-y-4"></div>
         </section>
 
-        <!-- ========== TAB 3: SETTLEMENTS (NO FILTER, RECEIVER-ONLY CONFIRM) ========== -->
+        <!-- ========== TAB 3: SETTLEMENTS (NO VIEWING-AS, STRICT RECEIVER-ONLY CONFIRM) ========== -->
         <section id="tab-settlements" class="hidden space-y-4 animate-fade-in">
+          <!-- Identity Binding Banner (shown only if currentUser.uid is not yet bound) -->
+          <div id="settlements-identity-banner"></div>
+
           <div class="flex items-center justify-between gap-2 px-0.5">
             <div>
               <h2 class="font-display font-bold text-slate-900 text-lg">Settlements</h2>
-              <p class="text-xs text-slate-500">Simplified transfers • Receiver confirms payment</p>
+              <p id="settlements-identity-subtitle" class="text-xs text-slate-500">Simplified transfers • Receiver confirms payment</p>
             </div>
             <button type="button" onclick="copySettlementSummary()" class="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold flex items-center gap-1.5 transition-colors shrink-0">
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184" /></svg>
@@ -435,11 +447,11 @@
           <div id="settlements-content" class="space-y-4"></div>
         </section>
 
-        <!-- ========== TAB 4: SETTINGS ========== -->
+        <!-- ========== TAB 4: SETTINGS & INFO ========== -->
         <section id="tab-settings" class="hidden space-y-5 animate-fade-in">
           <div class="px-0.5">
-            <h2 class="font-display font-bold text-slate-900 text-lg">Group Settings</h2>
-            <p class="text-xs text-slate-500">Members, activity history, backups &amp; app info</p>
+            <h2 class="font-display font-bold text-slate-900 text-lg">Group Settings &amp; Info</h2>
+            <p class="text-xs text-slate-500">Members, activity history, backups &amp; account</p>
           </div>
 
           <!-- Group Info & Code -->
@@ -499,14 +511,17 @@
             </label>
           </div>
 
-          <!-- Danger Zone -->
+          <!-- Group Actions & Danger Zone -->
           <div class="bg-white rounded-2xl p-4 border border-rose-200/80 shadow-sm space-y-2.5">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-rose-500">Group Actions</h3>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-rose-500">Group &amp; Account Actions</h3>
             <button type="button" onclick="goBackHome()" class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition-colors">
               Switch Group (Back to My Groups)
             </button>
             <button type="button" onclick="confirmResetExpenses()" class="w-full py-2.5 px-4 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-semibold text-xs transition-colors">
               Reset All Expenses (Auto-Backups JSON First)
+            </button>
+            <button type="button" onclick="openDeleteAccountModal()" class="w-full py-2.5 px-4 rounded-xl border border-rose-200 bg-white hover:bg-rose-50 text-rose-600 font-semibold text-xs transition-colors">
+              Delete Account &amp; My Data
             </button>
           </div>
 
@@ -514,14 +529,20 @@
           <div class="rounded-2xl bg-gradient-to-br from-indigo-600 via-violet-600 to-slate-900 p-5 text-white shadow-lg space-y-3">
             <div class="flex items-center justify-between">
               <div>
-                <h3 class="font-display font-extrabold text-base tracking-tight">SplitCircle v1.8.0</h3>
-                <p class="text-[11px] text-indigo-200 mt-0.5">dura apps by Ram Nalam</p>
+                <h3 class="font-display font-extrabold text-base tracking-tight">SplitCircle v1.8.1</h3>
+                <p class="text-[11px] text-indigo-200 mt-0.5">Ram Nalam · dura apps</p>
               </div>
               <span class="px-2.5 py-1 rounded-full bg-white/15 text-[10px] font-bold">PWA Ready</span>
             </div>
             <p class="text-[11px] text-indigo-100/90 leading-relaxed">
-              Offline-first real-time group expense splitter with IndexedDB caching, custom exact splits, and receiver-verified settlements.
+              Offline-first real-time group expense splitter with IndexedDB caching, custom exact splits, and identity-verified settlements.
             </p>
+            <div class="pt-1 flex items-center justify-between border-t border-white/15 text-[11px]">
+              <a href="./privacy.html" target="_blank" rel="noopener noreferrer" class="text-indigo-200 hover:text-white font-semibold underline underline-offset-2">
+                Privacy Policy ↗
+              </a>
+              <span class="text-indigo-200/80">v1.8.1</span>
+            </div>
           </div>
         </section>
 
@@ -676,7 +697,6 @@
 
           <!-- EXACT AMOUNTS PANEL -->
           <div id="panel-split-exact" class="hidden space-y-2.5">
-            <!-- Live Remaining Summary Bar -->
             <div id="exact-summary-bar" class="p-3 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-2">
               <div class="text-[11px] leading-snug">
                 <p class="font-bold text-slate-800">Assigned: <span id="exact-assigned-val">₹0.00</span> / <span id="exact-total-val">₹0.00</span></p>
@@ -766,9 +786,43 @@
             <p id="profile-modal-email" class="text-xs text-slate-500 truncate">user@gmail.com</p>
           </div>
         </div>
-        <button type="button" onclick="handleSignOut()" class="w-full py-3 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-semibold text-sm transition-colors">
-          Sign Out
-        </button>
+        <div class="space-y-2">
+          <button type="button" onclick="handleSignOut()" class="w-full py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition-colors">
+            Sign Out
+          </button>
+          <button type="button" onclick="closeProfileModal(); openDeleteAccountModal();" class="w-full py-3 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-semibold text-sm transition-colors">
+            Delete Account &amp; My Data
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: DELETE ACCOUNT & MY DATA ==================== -->
+    <div id="modal-delete-account" class="hidden fixed inset-0 z-[65] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl space-y-4 animate-fade-in">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" /></svg>
+          </div>
+          <div>
+            <h3 class="font-display font-bold text-base text-slate-900">Delete Account &amp; My Data?</h3>
+            <p class="text-[11px] text-rose-600 font-semibold">This action cannot be undone</p>
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-600 space-y-1.5 leading-relaxed">
+          <p>• Removes your Google account UID from <strong class="text-slate-800">memberUids</strong> and <strong class="text-slate-800">memberBindings</strong> in your groups.</p>
+          <p>• Your friends' shared trip expenses remain intact.</p>
+          <p>• Clears all local browser data (<strong class="text-slate-800">localStorage</strong>).</p>
+          <p>• Permanently deletes your SplitCircle Firebase Authentication account.</p>
+        </div>
+
+        <div id="delete-account-status" class="hidden text-xs font-semibold text-indigo-600 text-center">Processing deletion...</div>
+
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button id="btn-cancel-delete-account" type="button" onclick="closeDeleteAccountModal()" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Cancel</button>
+          <button id="btn-confirm-delete-account" type="button" onclick="executeDeleteAccount()" class="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">Delete Permanently</button>
+        </div>
       </div>
     </div>
 
@@ -796,7 +850,9 @@
       signInWithRedirect,
       getRedirectResult,
       signOut,
-      onAuthStateChanged
+      onAuthStateChanged,
+      deleteUser,
+      reauthenticateWithPopup
     } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
     import {
       getFirestore,
@@ -811,6 +867,11 @@
       addDoc,
       collection,
       getDocs,
+      query,
+      where,
+      arrayUnion,
+      arrayRemove,
+      deleteField,
       onSnapshot
     } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 
@@ -871,7 +932,7 @@
           memberCount: info.memberCount ?? map[code]?.memberCount ?? 1,
           totalSpend: info.totalSpend ?? map[code]?.totalSpend ?? 0,
           myMemberName: info.myMemberName || map[code]?.myMemberName || "",
-          lastOpened: new Date().toISOString()
+          lastOpened: info.lastOpened || new Date().toISOString()
         };
         localStorage.setItem(getMyGroupsStorageKey(), JSON.stringify(map));
       } catch (e) {}
@@ -891,10 +952,11 @@
     let currentGroupData = null;
     let subcollectionExpenses = [];
     let mergedExpenses = [];
-    let activeMemberName = "";
-    let contributionFilterMember = "";
+    let activeMemberName = "";          // Controlled by "Viewing as" dropdown
+    let contributionFilterMember = "";  // Controlled by Contributions filter dropdown
+    let currentActiveTab = "dashboard";
     let activityFilter = "all";
-    let currentSplitMode = "equal"; // 'equal' | 'exact'
+    let currentSplitMode = "equal";     // 'equal' | 'exact'
     let pendingPickGroupCode = null;
     let pendingPickGroupData = null;
     let unsubGroup = null;
@@ -906,11 +968,109 @@
     let groupHasPendingWrites = false;
     let expensesHasPendingWrites = false;
 
+    // Capture invite code from URL (?group=CODE)
     (function captureUrlInvite() {
       const params = new URLSearchParams(window.location.search);
       const urlCode = params.get("group")?.trim().toUpperCase();
       if (urlCode) sessionStorage.setItem(SS_PENDING_GROUP, urlCode);
     })();
+
+    // ==================== TRUE IDENTITY BINDING HELPER ====================
+    /**
+     * Returns the member name strictly bound to the logged-in Google user's UID
+     * in the current group, or null if not yet bound.
+     * Changing the "Viewing as" dropdown NEVER alters this value.
+     */
+    function getMyBoundMember(groupData = currentGroupData) {
+      if (!currentUser || !groupData || !groupData.memberBindings) return null;
+      const bound = groupData.memberBindings[currentUser.uid];
+      const members = Array.isArray(groupData.members) ? groupData.members : [];
+      return bound && members.includes(bound) ? bound : null;
+    }
+
+    /**
+     * Returns member names not yet bound to any other UID.
+     */
+    function getUnclaimedMembers(groupData = currentGroupData) {
+      const members = Array.isArray(groupData?.members) ? groupData.members : [];
+      const bindings = groupData?.memberBindings || {};
+      const claimedByOthers = new Set(
+        Object.entries(bindings)
+          .filter(([uid]) => uid !== currentUser?.uid)
+          .map(([, name]) => name)
+      );
+      return members.filter(m => !claimedByOthers.has(m));
+    }
+
+    /**
+     * Renders the compact, non-intrusive "Who are you in this group?" banner
+     * when the logged-in user has not yet bound their Google UID to a member name.
+     */
+    function renderIdentityBannerHTML(selectId) {
+      const myBound = getMyBoundMember();
+      if (myBound) return "";
+
+      const unclaimed = getUnclaimedMembers();
+      if (unclaimed.length === 0) {
+        return `
+          <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-800">
+            <p class="font-bold">Identity Not Linked</p>
+            <p class="mt-0.5 text-[11px]">All existing members are already linked to other accounts. Add your name in <strong>Settings → Manage Members</strong> to link your identity.</p>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="p-3.5 rounded-2xl bg-indigo-50/90 border border-indigo-200 shadow-sm space-y-2.5">
+          <div class="flex items-start gap-2">
+            <span class="w-6 h-6 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">?</span>
+            <div class="min-w-0">
+              <p class="text-xs font-bold text-indigo-950">Who are you in this group?</p>
+              <p class="text-[11px] text-indigo-700/90 mt-0.5 leading-snug">Link your Google account once to confirm settlements you receive.</p>
+            </div>
+          </div>
+          <div class="flex gap-2">
+            <select id="${selectId}" class="flex-1 px-3 py-2 rounded-xl bg-white border border-indigo-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-indigo-500">
+              ${unclaimed.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join("")}
+            </select>
+            <button type="button" onclick="confirmMyIdentity('${selectId}')" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs font-bold shadow-sm transition-all shrink-0">
+              Confirm My Identity
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    window.confirmMyIdentity = async (selectId) => {
+      if (!currentUser || !currentGroupCode || !currentGroupData) return;
+      const selectEl = document.getElementById(selectId);
+      const chosenName = selectEl?.value;
+      if (!chosenName) return;
+
+      // Double-check not claimed by another UID
+      const bindings = currentGroupData.memberBindings || {};
+      const alreadyTakenByOther = Object.entries(bindings).some(
+        ([uid, name]) => uid !== currentUser.uid && name === chosenName
+      );
+      if (alreadyTakenByOther) {
+        showToast(`${chosenName} is already linked to another account`, true);
+        renderAllGroupViews();
+        return;
+      }
+
+      try {
+        await updateDoc(getGroupDocRef(currentGroupCode), {
+          [`memberBindings.${currentUser.uid}`]: chosenName,
+          memberUids: arrayUnion(currentUser.uid),
+          updatedAt: new Date().toISOString()
+        });
+        activeMemberName = chosenName;
+        contributionFilterMember = chosenName;
+        showToast(`Identity confirmed as ${chosenName}!`);
+      } catch (err) {
+        handleFirestoreError(err);
+      }
+    };
 
     // ==================== OFFLINE & SYNC STATUS ====================
     function updateSyncStatusUI() {
@@ -1145,7 +1305,7 @@
         id: "act_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
         type,
         category,
-        actor: actor || activeMemberName || currentUser?.displayName || "Member",
+        actor: actor || getMyBoundMember() || activeMemberName || currentUser?.displayName || "Member",
         message,
         details,
         timestamp: new Date().toISOString()
@@ -1316,9 +1476,115 @@
       }
     };
 
-    // ==================== HOME SCREEN & MY GROUPS ====================
-    function renderHomeView() {
-      showView("view-landing");
+    // ==================== DELETE ACCOUNT & MY DATA FLOW ====================
+    window.openDeleteAccountModal = () => {
+      document.getElementById("delete-account-status").classList.add("hidden");
+      document.getElementById("btn-confirm-delete-account").disabled = false;
+      document.getElementById("btn-cancel-delete-account").disabled = false;
+      document.getElementById("modal-delete-account").classList.remove("hidden");
+    };
+
+    window.closeDeleteAccountModal = () => {
+      document.getElementById("modal-delete-account").classList.add("hidden");
+    };
+
+    window.executeDeleteAccount = async () => {
+      if (!currentUser) return;
+      const statusEl = document.getElementById("delete-account-status");
+      const confirmBtn = document.getElementById("btn-confirm-delete-account");
+      const cancelBtn = document.getElementById("btn-cancel-delete-account");
+
+      statusEl.textContent = "Removing your account from groups...";
+      statusEl.classList.remove("hidden");
+      confirmBtn.disabled = true;
+      cancelBtn.disabled = true;
+
+      const uid = currentUser.uid;
+
+      try {
+        // 1. Remove user's UID from memberUids & memberBindings in Firestore groups
+        try {
+          const q = query(collection(db, "groups"), where("memberUids", "array-contains", uid));
+          const snap = await getDocs(q);
+          const updates = [];
+          snap.forEach((docSnap) => {
+            updates.push(
+              updateDoc(docSnap.ref, {
+                memberUids: arrayRemove(uid),
+                [`memberBindings.${uid}`]: deleteField(),
+                updatedAt: new Date().toISOString()
+              }).catch(() => {})
+            );
+          });
+          await Promise.all(updates);
+        } catch (fsErr) {
+          console.warn("Group cleanup warning during account deletion:", fsErr);
+        }
+
+        // 2. Delete Firebase Auth account (handle requires-recent-login gracefully)
+        statusEl.textContent = "Deleting authentication account...";
+        try {
+          await deleteUser(currentUser);
+        } catch (delErr) {
+          if (delErr?.code === "auth/requires-recent-login") {
+            statusEl.textContent = "Please re-verify with Google to confirm deletion...";
+            const provider = new GoogleAuthProvider();
+            await reauthenticateWithPopup(currentUser, provider);
+            statusEl.textContent = "Deleting authentication account...";
+            await deleteUser(currentUser);
+          } else {
+            throw delErr;
+          }
+        }
+
+        // 3. Clear local storage & session state
+        cleanupListeners();
+        try { localStorage.clear(); } catch (e) {}
+        try { sessionStorage.clear(); } catch (e) {}
+
+        closeDeleteAccountModal();
+        showToast("Your account & personal data have been deleted");
+        showView("view-auth");
+      } catch (err) {
+        console.error("Delete account error:", err);
+        statusEl.classList.add("hidden");
+        confirmBtn.disabled = false;
+        cancelBtn.disabled = false;
+        showToast(err?.message || "Could not delete account. Please try again.", true);
+      }
+    };
+
+    // ==================== HOME SCREEN & CROSS-DEVICE MY GROUPS SYNC ====================
+    async function syncCloudGroupsToHome() {
+      if (!currentUser || !isOnline) return;
+      try {
+        const q = query(collection(db, "groups"), where("memberUids", "array-contains", currentUser.uid));
+        const snap = await getDocs(q);
+        let changed = false;
+        snap.forEach((docSnap) => {
+          const data = docSnap.data();
+          const code = data.code || docSnap.id;
+          const boundName = data.memberBindings?.[currentUser.uid] || "";
+          const existing = getSavedMyGroups()[code];
+          upsertMyGroupCache(code, {
+            name: data.name || existing?.name || "Group",
+            memberCount: Array.isArray(data.members) ? data.members.length : (existing?.memberCount || 1),
+            totalSpend: existing?.totalSpend ?? 0,
+            myMemberName: boundName || existing?.myMemberName || "",
+            lastOpened: existing?.lastOpened || data.updatedAt || data.createdAt || new Date().toISOString()
+          });
+          changed = true;
+        });
+        if (changed && !document.getElementById("view-landing").classList.contains("hidden")) {
+          renderHomeGroupsListOnly();
+        }
+      } catch (err) {
+        // Graceful fallback to localStorage if offline or permission-denied
+        console.warn("Cloud My Groups sync skipped:", err?.code || err);
+      }
+    }
+
+    function renderHomeGroupsListOnly() {
       const savedMap = getSavedMyGroups();
       const groups = Object.values(savedMap).sort((a, b) => (b.lastOpened || "").localeCompare(a.lastOpened || ""));
 
@@ -1355,6 +1621,12 @@
       }
     }
 
+    function renderHomeView() {
+      showView("view-landing");
+      renderHomeGroupsListOnly();
+      syncCloudGroupsToHome();
+    }
+
     window.confirmRemoveSavedGroup = (code, name) => {
       openConfirmModal(
         "Remove from My Groups?",
@@ -1362,7 +1634,7 @@
         () => {
           removeMyGroupFromCache(code);
           delete sessionGroupCache[code];
-          renderHomeView();
+          renderHomeGroupsListOnly();
           showToast("Removed from My Groups");
         }
       );
@@ -1425,6 +1697,8 @@
         name: groupName,
         code,
         members: membersArr,
+        memberUids: [currentUser.uid],
+        memberBindings: { [currentUser.uid]: myName },
         settlements: [],
         activityLog: [initialLog],
         createdAt: now,
@@ -1468,17 +1742,40 @@
         pendingPickGroupCode = code;
         pendingPickGroupData = snap.data();
 
+        // If user is already bound in this group, skip picker and open directly
+        const alreadyBound = pendingPickGroupData?.memberBindings?.[currentUser.uid];
+        if (alreadyBound && (pendingPickGroupData.members || []).includes(alreadyBound)) {
+          sessionStorage.removeItem(SS_PENDING_GROUP);
+          activeMemberName = alreadyBound;
+          contributionFilterMember = alreadyBound;
+          clearGroupQueryParam();
+          openGroup(code);
+          return;
+        }
+
         document.getElementById("pick-group-code-badge").textContent = code;
         document.getElementById("pick-group-name").textContent = pendingPickGroupData.name || "Group";
         document.getElementById("input-pick-new-name").value = currentUser.displayName ? currentUser.displayName.split(" ")[0] : "";
 
         const members = pendingPickGroupData.members || [];
-        document.getElementById("pick-members-list").innerHTML = members.map(m => `
-          <button type="button" onclick="selectExistingMemberAndJoin('${escapeHtml(m)}')" class="w-full p-3.5 rounded-2xl bg-slate-50 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 flex items-center justify-between transition-all">
-            <span class="text-sm font-semibold text-slate-800">${escapeHtml(m)}</span>
-            <span class="text-xs font-semibold text-indigo-600">That's me →</span>
-          </button>
-        `).join("");
+        const bindings = pendingPickGroupData.memberBindings || {};
+        const claimedByOthers = new Set(
+          Object.entries(bindings).filter(([uid]) => uid !== currentUser.uid).map(([, name]) => name)
+        );
+
+        document.getElementById("pick-members-list").innerHTML = members.map(m => {
+          const taken = claimedByOthers.has(m);
+          return `
+            <button type="button" ${taken ? "disabled" : `onclick="selectExistingMemberAndJoin('${escapeHtml(m)}')"`} class="w-full p-3.5 rounded-2xl border flex items-center justify-between transition-all ${
+              taken
+                ? "bg-slate-100 border-slate-200 opacity-60 cursor-not-allowed"
+                : "bg-slate-50 hover:bg-indigo-50 border-slate-200 hover:border-indigo-300"
+            }">
+              <span class="text-sm font-semibold text-slate-800">${escapeHtml(m)}</span>
+              <span class="text-xs font-semibold ${taken ? "text-slate-400" : "text-indigo-600"}">${taken ? "Linked" : "That's me →"}</span>
+            </button>
+          `;
+        }).join("");
 
         showView("view-pick-member");
       } catch (err) {
@@ -1486,10 +1783,22 @@
       }
     }
 
-    window.selectExistingMemberAndJoin = (name) => {
+    window.selectExistingMemberAndJoin = async (name) => {
+      if (!currentUser || !pendingPickGroupCode) return;
       sessionStorage.removeItem(SS_PENDING_GROUP);
       activeMemberName = name;
       contributionFilterMember = name;
+
+      try {
+        await updateDoc(getGroupDocRef(pendingPickGroupCode), {
+          memberUids: arrayUnion(currentUser.uid),
+          [`memberBindings.${currentUser.uid}`]: name,
+          updatedAt: new Date().toISOString()
+        });
+      } catch (err) {
+        console.warn("Could not bind identity on join:", err);
+      }
+
       upsertMyGroupCache(pendingPickGroupCode, {
         name: pendingPickGroupData?.name || "Group",
         memberCount: (pendingPickGroupData?.members || []).length,
@@ -1517,6 +1826,8 @@
         try {
           await updateDoc(getGroupDocRef(pendingPickGroupCode), {
             members,
+            memberUids: arrayUnion(currentUser.uid),
+            [`memberBindings.${currentUser.uid}`]: newName,
             activityLog: [logEntry, ...existingLogs].slice(0, MAX_ACTIVITY_LOGS),
             updatedAt: new Date().toISOString()
           });
@@ -1526,7 +1837,7 @@
           return;
         }
       }
-      window.selectExistingMemberAndJoin(newName);
+      await window.selectExistingMemberAndJoin(newName);
     };
 
     window.cancelPickMember = () => {
@@ -1587,12 +1898,21 @@
           }
 
           currentGroupData = snap.data();
+
+          // Seamless migration: ensure currentUser.uid is in memberUids for cross-device sync
+          const uids = Array.isArray(currentGroupData.memberUids) ? currentGroupData.memberUids : [];
+          if (!uids.includes(currentUser.uid) && !snap.metadata.fromCache) {
+            updateDoc(getGroupDocRef(code), { memberUids: arrayUnion(currentUser.uid) }).catch(() => {});
+          }
+
           const members = Array.isArray(currentGroupData.members) ? currentGroupData.members : [];
+          const myBound = getMyBoundMember(currentGroupData);
+
           if (!activeMemberName || !members.includes(activeMemberName)) {
-            activeMemberName = members[0] || "Member";
+            activeMemberName = myBound || members[0] || "Member";
           }
           if (!contributionFilterMember || !members.includes(contributionFilterMember)) {
-            contributionFilterMember = activeMemberName;
+            contributionFilterMember = myBound || activeMemberName;
           }
 
           sessionGroupCache[code] = {
@@ -1738,7 +2058,7 @@
 
     // ==================== CONTRIBUTIONS SCREEN RENDERER ====================
     function renderContributionsHTML(memberName, stats, memberTransfers) {
-      const isSelf = memberName === activeMemberName;
+      const isSelf = memberName === (getMyBoundMember() || activeMemberName);
       const safeStats = stats || { paid: 0, share: 0, net: 0, paidExpenses: [], sharedExpenses: [] };
       const netColor = safeStats.net > 0.01 ? "text-emerald-600" : (safeStats.net < -0.01 ? "text-rose-600" : "text-slate-500");
       const netPrefix = safeStats.net > 0.01 ? "+" : "";
@@ -1891,6 +2211,7 @@
     function renderAllGroupViews() {
       if (!currentGroupData) return;
       const members = Array.isArray(currentGroupData.members) ? currentGroupData.members : [];
+      const myBoundMember = getMyBoundMember(currentGroupData);
       const financials = computeGroupFinancials();
       const { totalSpend, expenses, memberStats, transfers } = financials;
       const myStats = memberStats[activeMemberName] || { paid: 0, share: 0, net: 0, paidExpenses: [], sharedExpenses: [] };
@@ -1899,26 +2220,26 @@
         name: currentGroupData.name,
         memberCount: members.length,
         totalSpend,
-        myMemberName: activeMemberName
+        myMemberName: myBoundMember || activeMemberName
       });
 
-      // Header & Viewing-As Pills
+      // Header & Scalable "Viewing as" Dropdown
       document.getElementById("header-group-name").textContent = currentGroupData.name || "Group";
       document.getElementById("header-group-code").textContent = currentGroupData.code || currentGroupCode;
       document.getElementById("header-member-count").textContent = `${members.length} members`;
       document.getElementById("settings-group-name").textContent = currentGroupData.name || "Group";
       document.getElementById("settings-group-code").textContent = currentGroupData.code || currentGroupCode;
 
-      document.getElementById("viewing-as-pills").innerHTML = members.map(m => {
-        const active = m === activeMemberName;
-        return `
-          <button type="button" onclick="switchActiveMember('${escapeHtml(m)}')" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all ${
-            active ? "bg-indigo-600 text-white shadow-sm" : "bg-white text-slate-600 hover:bg-indigo-100 border border-indigo-100"
-          }">
-            ${escapeHtml(m)}
-          </button>
-        `;
+      const viewingSelect = document.getElementById("viewing-as-select");
+      viewingSelect.innerHTML = members.map(m => {
+        const suffix = m === myBoundMember ? " (You)" : "";
+        return `<option value="${escapeHtml(m)}">${escapeHtml(m)}${suffix}</option>`;
       }).join("");
+      viewingSelect.value = activeMemberName;
+
+      // Identity Binding Banners (Dashboard & Settlements)
+      document.getElementById("dashboard-identity-banner").innerHTML = renderIdentityBannerHTML("bind-select-dashboard");
+      document.getElementById("settlements-identity-banner").innerHTML = renderIdentityBannerHTML("bind-select-settlements");
 
       // Dashboard Summary Cards
       document.getElementById("card-total-spend").textContent = formatINR(totalSpend);
@@ -1966,7 +2287,7 @@
       }
 
       // Tab 2: Contributions
-      if (!members.includes(contributionFilterMember)) contributionFilterMember = activeMemberName;
+      if (!members.includes(contributionFilterMember)) contributionFilterMember = myBoundMember || activeMemberName;
       const contribSelect = document.getElementById("contribution-member-filter");
       contribSelect.innerHTML = members.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join("");
       contribSelect.value = contributionFilterMember;
@@ -1980,7 +2301,12 @@
         selectedTransfers
       );
 
-      // Tab 3: Settlements (Receiver-Only Mark Settled / Undo, Non-Destructive)
+      // Tab 3: Settlements (Strict Logged-In Receiver-Only Authorization via myBoundMember)
+      const settleSubtitle = document.getElementById("settlements-identity-subtitle");
+      settleSubtitle.textContent = myBoundMember
+        ? `Signed in as ${myBoundMember} • Only receiver can confirm`
+        : "Confirm your identity above to mark received payments";
+
       const settleContentEl = document.getElementById("settlements-content");
       const transfersHTML = transfers.length === 0
         ? `<div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-6 text-center">
@@ -1990,11 +2316,12 @@
         : `<div class="space-y-2.5">
              ${transfers.map(t => {
                const settledRec = findMatchingSettlement(t.from, t.to, t.amount);
-               const isReceiver = activeMemberName === t.to;
+               // STRICT AUTHORIZATION: Only the logged-in Google user bound to transfer.to can settle/undo
+               const isAuthorizedReceiver = Boolean(myBoundMember && myBoundMember === t.to);
                const cardBorder = settledRec ? "border-emerald-200 bg-emerald-50/30" : "border-slate-200/80 bg-white";
 
                let actionHTML = "";
-               if (isReceiver) {
+               if (isAuthorizedReceiver) {
                  if (!settledRec) {
                    actionHTML = `
                      <button type="button" onclick="confirmMarkSettled('${escapeHtml(t.from)}', '${escapeHtml(t.to)}', ${t.amount})" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-bold shadow-sm transition-all">
@@ -2017,7 +2344,7 @@
                  if (!settledRec) {
                    actionHTML = `
                      <span class="inline-block px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 text-[11px] font-semibold">
-                       Only ${escapeHtml(t.to)} can confirm
+                       ${myBoundMember ? `Only ${escapeHtml(t.to)} can confirm` : `Only ${escapeHtml(t.to)} can confirm (Link identity above)`}
                      </span>
                    `;
                  } else {
@@ -2079,7 +2406,8 @@
         <div class="p-3 flex items-center justify-between gap-2 hover:bg-white transition-colors">
           <button type="button" onclick="switchActiveMember('${escapeHtml(m)}')" class="flex-1 flex items-center gap-2 text-left min-w-0">
             <span class="text-xs font-semibold text-slate-800 truncate">${escapeHtml(m)}</span>
-            ${m === activeMemberName ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 shrink-0">Active</span>' : ''}
+            ${m === myBoundMember ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 shrink-0">You</span>' : ''}
+            ${m === activeMemberName && m !== myBoundMember ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 shrink-0">Viewing</span>' : ''}
           </button>
           <button type="button" onclick="confirmDeleteMember('${escapeHtml(m)}')" title="Remove ${escapeHtml(m)}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors shrink-0">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" /></svg>
@@ -2092,17 +2420,18 @@
       }
     }
 
-    // ==================== RECORD SETTLEMENT (RECEIVER-ONLY, NON-DESTRUCTIVE) ====================
+    // ==================== RECORD SETTLEMENT (STRICT IDENTITY-BOUND RECEIVER-ONLY) ====================
     window.confirmMarkSettled = (from, to, amount) => {
-      if (activeMemberName !== to) {
-        showToast(`Only ${to} can confirm this settlement`, true);
+      const myBound = getMyBoundMember();
+      if (!myBound || myBound !== to) {
+        showToast(`Only ${to} (signed in as ${to}) can confirm this settlement`, true);
         return;
       }
       openConfirmModal(
         "Confirm Settlement Received?",
         `Confirm that ${from} has paid ${formatINR(amount)} to ${to}? This only tags the transfer as Settled and will not change any expenses or contributions.`,
         async () => {
-          if (!currentGroupCode || !currentGroupData) return;
+          if (!currentGroupCode || !currentGroupData || !currentUser) return;
           const now = new Date().toISOString();
           const existingSettlements = Array.isArray(currentGroupData.settlements) ? [...currentGroupData.settlements] : [];
           const newRecord = {
@@ -2110,7 +2439,8 @@
             from,
             to,
             amount: round2(amount),
-            settledBy: activeMemberName,
+            settledByUid: currentUser.uid,
+            settledByName: myBound,
             settledAt: now
           };
           existingSettlements.push(newRecord);
@@ -2118,9 +2448,9 @@
           const existingLogs = getGroupActivityLogs(currentGroupData);
           const logEntry = buildActivityEntry({
             type: "settlement_marked",
-            actor: activeMemberName,
+            actor: myBound,
             message: `Marked settlement from ${from} to ${to} (${formatINR(amount)}) as Settled`,
-            details: `Confirmed by ${activeMemberName}`
+            details: `Verified by ${myBound}`
           });
 
           try {
@@ -2140,8 +2470,9 @@
     };
 
     window.confirmUndoSettlement = (settlementId, from, to, amount) => {
-      if (activeMemberName !== to) {
-        showToast(`Only ${to} can undo this settlement`, true);
+      const myBound = getMyBoundMember();
+      if (!myBound || myBound !== to) {
+        showToast(`Only ${to} (signed in as ${to}) can undo this settlement`, true);
         return;
       }
       openConfirmModal(
@@ -2156,9 +2487,9 @@
           const existingLogs = getGroupActivityLogs(currentGroupData);
           const logEntry = buildActivityEntry({
             type: "settlement_unmarked",
-            actor: activeMemberName,
+            actor: myBound,
             message: `Unmarked settlement from ${from} to ${to} (${formatINR(amount)})`,
-            details: `Reverted by ${activeMemberName}`
+            details: `Reverted by ${myBound}`
           });
 
           try {
@@ -2176,7 +2507,11 @@
     };
 
     window.onContributionFilterChange = (val) => { contributionFilterMember = val; renderAllGroupViews(); };
-    window.openContributionsForCurrentUser = () => { contributionFilterMember = activeMemberName; switchTab("contribution"); renderAllGroupViews(); };
+    window.openContributionsForCurrentUser = () => {
+      contributionFilterMember = getMyBoundMember() || activeMemberName;
+      switchTab("contribution");
+      renderAllGroupViews();
+    };
     window.focusAllExpenses = () => { switchTab("dashboard"); scrollAndHighlight("all-expenses-anchor"); };
 
     // ==================== EXPENSE VIEW MODE MODAL ====================
@@ -2231,7 +2566,9 @@
       const members = currentGroupData?.members || [];
       const paidBySelect = document.getElementById("expense-paid-by");
       paidBySelect.innerHTML = members.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join("");
-      paidBySelect.value = selectedPaidBy && members.includes(selectedPaidBy) ? selectedPaidBy : activeMemberName;
+      paidBySelect.value = selectedPaidBy && members.includes(selectedPaidBy)
+        ? selectedPaidBy
+        : (getMyBoundMember() || activeMemberName);
 
       // Equal Split Checkboxes
       const splitSet = new Set(selectedSplit && selectedSplit.length > 0 ? selectedSplit : members);
@@ -2366,7 +2703,7 @@
       document.getElementById("expense-desc").value = "";
       document.getElementById("expense-amount").value = "";
       document.getElementById("expense-date").value = todayLocalISO();
-      populateExpenseFormOptions(null, activeMemberName, "equal", null);
+      populateExpenseFormOptions(null, getMyBoundMember() || activeMemberName, "equal", null);
       document.getElementById("modal-expense").classList.remove("hidden");
     };
 
@@ -2657,7 +2994,7 @@
       const cleanExpenses = mergedExpenses.map(({ _source, ...rest }) => rest);
       const backup = {
         app: "SplitCircle",
-        version: "1.8.0",
+        version: "1.8.1",
         exportedAt: new Date().toISOString(),
         group: { ...currentGroupData, expenses: cleanExpenses },
         expenses: cleanExpenses
@@ -2729,7 +3066,6 @@
         "An automatic JSON backup will be downloaded to your device first, then all expenses and settlement tags in this group will be cleared (members are kept).",
         async () => {
           if (!currentGroupCode || !currentGroupData) return;
-          // Automatic JSON backup before deleting
           triggerBackupDownload(true);
 
           const prevCount = mergedExpenses.length;
@@ -2762,6 +3098,13 @@
 
     // ==================== NAVIGATION & CONFIRM MODAL ====================
     window.switchTab = (tab) => {
+      currentActiveTab = tab;
+      // Hide "Viewing as" dropdown completely on the Settlements tab
+      const viewingBar = document.getElementById("viewing-as-bar");
+      if (viewingBar) {
+        viewingBar.classList.toggle("hidden", tab === "settlements");
+      }
+
       ["dashboard", "contribution", "settlements", "settings"].forEach(t => {
         document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tab);
         const navBtn = document.getElementById(`nav-${t}`);
