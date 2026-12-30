@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#4f46e5" />
   <title>SplitCircle — Group Expense Splitter</title>
+  <!-- PWA Manifest & Icons -->
   <link rel="manifest" href="./manifest.json">
-<meta name="theme-color" content="#4f46e5">
-<link rel="icon" type="image/svg+xml" href="./icon.svg">
-<link rel="apple-touch-icon" href="./icon-192.png">
+  <meta name="theme-color" content="#4f46e5">
+  <link rel="icon" type="image/png" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter & Plus Jakarta Sans -->
@@ -41,13 +41,13 @@
       to { opacity: 1; transform: translateY(0); }
     }
     @keyframes highlightPulse {
-      0% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.35); }
+      0% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.45); }
       70% { box-shadow: 0 0 0 10px rgba(79, 70, 229, 0); }
       100% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0); }
     }
     .animate-fade-in { animation: fadeIn 0.2s ease-out forwards; }
     .animate-slide-up { animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-    .highlight-pulse { animation: highlightPulse 0.9s ease-out; }
+    .highlight-pulse { animation: highlightPulse 0.95s ease-out; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     ::-webkit-scrollbar { width: 5px; height: 5px; }
@@ -249,7 +249,7 @@
       </div>
 
       <div class="pb-4 text-center text-[11px] text-slate-400">
-        SplitCircle v1.5.0 • Built by <strong class="text-slate-600">Ram Nalam</strong> (<span class="text-indigo-600 font-semibold">dura apps</span>)
+        SplitCircle v1.6.0 • Built by <strong class="text-slate-600">Ram Nalam</strong> (<span class="text-indigo-600 font-semibold">dura apps</span>)
       </div>
     </div>
 
@@ -294,7 +294,9 @@
             <div class="flex items-center gap-1.5 mt-0.5">
               <span id="header-group-code" class="text-[10px] font-mono font-bold text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded-md">CODE</span>
               <span class="text-[11px] text-slate-400">•</span>
-              <span id="header-active-member" class="text-[11px] font-semibold text-slate-600 truncate">You</span>
+              <button type="button" onclick="openSettingsModal()" class="text-[11px] font-semibold text-slate-600 hover:text-indigo-600 truncate">
+                Acting as: <span id="header-active-member" class="text-indigo-600">You</span>
+              </button>
             </div>
           </div>
         </div>
@@ -336,7 +338,7 @@
               </p>
             </button>
 
-            <button type="button" onclick="switchTab('contribution')" class="text-left rounded-2xl bg-white border border-slate-200/90 hover:border-indigo-300 p-4 shadow-sm hover:shadow-md active:scale-[0.98] transition-all flex flex-col justify-between">
+            <button type="button" onclick="openContributionsForCurrentUser()" class="text-left rounded-2xl bg-white border border-slate-200/90 hover:border-indigo-300 p-4 shadow-sm hover:shadow-md active:scale-[0.98] transition-all flex flex-col justify-between">
               <div class="flex items-center justify-between w-full">
                 <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Your Contribution</p>
                 <svg class="w-3.5 h-3.5 text-indigo-500" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a2.25 2.25 0 00-2.25-2.25H15a3 3 0 11-6 0H5.25A2.25 2.25 0 003 12m18 0v6a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 18v-6m18 0V9M3 12V9m18 0a2.25 2.25 0 00-2.25-2.25H5.25A2.25 2.25 0 003 9m18 0V6a2.25 2.25 0 00-2.25-2.25H5.25A2.25 2.25 0 003 6v3" /></svg>
@@ -362,19 +364,24 @@
           </div>
         </section>
 
-        <!-- ========== TAB 2: MY CONTRIBUTION ========== -->
+        <!-- ========== TAB 2: CONTRIBUTIONS (v1.6.0 UPDATED) ========== -->
         <section id="tab-contribution" class="hidden space-y-4 animate-fade-in">
-          <div class="flex items-center justify-between px-0.5">
-            <div>
-              <h2 class="font-display font-bold text-slate-900 text-lg">My Contribution</h2>
-              <p class="text-xs text-slate-500">Personal summary for <strong id="contrib-member-name" class="text-indigo-600">You</strong></p>
+          <!-- Header & Member Filter (No "Personal View" badge, No "All Members" option) -->
+          <div class="flex items-center justify-between gap-3 px-0.5">
+            <div class="min-w-0">
+              <h2 class="font-display font-bold text-slate-900 text-lg leading-tight">Contributions</h2>
+              <p class="text-xs text-slate-500 truncate">Breakdown for <strong id="contrib-member-name" class="text-indigo-600">You</strong></p>
             </div>
-            <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold">Personal View</span>
+            <div class="shrink-0">
+              <select id="contribution-member-filter" onchange="onContributionFilterChange(this.value)" aria-label="Select member" class="px-3 py-2 rounded-xl bg-white border border-slate-200 focus:border-indigo-500 focus:outline-none text-xs font-bold text-slate-800 shadow-sm max-w-[160px] truncate">
+                <!-- Populated dynamically with individual members only -->
+              </select>
+            </div>
           </div>
-          <div id="my-contribution-content" class="space-y-4"></div>
+          <div id="contributions-content" class="space-y-4"></div>
         </section>
 
-        <!-- ========== TAB 3: SETTLEMENTS ========== -->
+        <!-- ========== TAB 3: SETTLEMENTS (v1.6.0: FILTER REMOVED) ========== -->
         <section id="tab-settlements" class="hidden space-y-4 animate-fade-in">
           <div class="flex items-center justify-between gap-2 px-0.5">
             <div>
@@ -385,14 +392,6 @@
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184" /></svg>
               <span>Copy Summary</span>
             </button>
-          </div>
-
-          <!-- Member Filter Dropdown -->
-          <div class="bg-white rounded-2xl p-3 border border-slate-200/80 shadow-sm flex items-center justify-between gap-3">
-            <label for="settlement-member-filter" class="text-xs font-bold text-slate-500 uppercase tracking-wider shrink-0">Filter:</label>
-            <select id="settlement-member-filter" onchange="onSettlementFilterChange(this.value)" class="flex-1 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:bg-white focus:outline-none text-xs font-semibold text-slate-800">
-              <option value="ALL">All Members</option>
-            </select>
           </div>
 
           <div id="settlements-content" class="space-y-4"></div>
@@ -415,22 +414,22 @@
             <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex items-start gap-3.5">
               <div class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 font-display font-extrabold text-sm flex items-center justify-center shrink-0">2</div>
               <div>
-                <h3 class="font-semibold text-sm text-slate-900">Share the Joining Link</h3>
-                <p class="text-xs text-slate-500 mt-1 leading-relaxed">Tap the <strong class="text-slate-700">Share</strong> icon in the top bar to send your direct Joining Link (<span class="font-mono text-indigo-600">?group=CODE</span>) to friends on WhatsApp.</p>
+                <h3 class="font-semibold text-sm text-slate-900">Add, View &amp; Edit Expenses</h3>
+                <p class="text-xs text-slate-500 mt-1 leading-relaxed">Tap <strong class="text-indigo-600">+</strong> to add an expense with amount (₹), date, payer, and split members. Tap any expense card anywhere to inspect full details in <strong class="text-slate-700">View Mode</strong>, or tap the pencil icon to edit directly.</p>
               </div>
             </div>
             <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex items-start gap-3.5">
               <div class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 font-display font-extrabold text-sm flex items-center justify-center shrink-0">3</div>
               <div>
-                <h3 class="font-semibold text-sm text-slate-900">Add &amp; Edit Expenses</h3>
-                <p class="text-xs text-slate-500 mt-1 leading-relaxed">Tap <strong class="text-indigo-600">+</strong> to add an expense with amount (₹), date, payer, and who to split equally with. Use the pencil icon to edit or trash icon to delete.</p>
+                <h3 class="font-semibold text-sm text-slate-900">Check Contributions</h3>
+                <p class="text-xs text-slate-500 mt-1 leading-relaxed">Open the <strong class="text-slate-700">Contributions</strong> tab and pick any member from the filter to view their Total Paid, Share, Net Balance, transfers, paid spends, and shared expenses. Tap <strong class="text-slate-700">Total Paid</strong> or <strong class="text-slate-700">Your Share</strong> to jump straight to those lists.</p>
               </div>
             </div>
             <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex items-start gap-3.5">
               <div class="w-8 h-8 rounded-xl bg-violet-100 text-violet-700 font-display font-extrabold text-sm flex items-center justify-center shrink-0">4</div>
               <div>
-                <h3 class="font-semibold text-sm text-slate-900">Track My Contribution &amp; Settlements</h3>
-                <p class="text-xs text-slate-500 mt-1 leading-relaxed">Tap <strong class="text-slate-700">Your Contribution</strong> to view your spends, who owes you, and whom you owe. Use the <strong class="text-slate-700">Settle</strong> tab's member dropdown to inspect anyone's breakdown.</p>
+                <h3 class="font-semibold text-sm text-slate-900">Settle Up Easily</h3>
+                <p class="text-xs text-slate-500 mt-1 leading-relaxed">Open <strong class="text-slate-700">Settle</strong> to see simplified who-owes-whom transfers and all member balances, then tap <strong class="text-slate-700">Copy Summary</strong> to paste into WhatsApp.</p>
               </div>
             </div>
             <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex items-start gap-3.5">
@@ -452,7 +451,7 @@
               </div>
               <h2 class="font-display font-extrabold text-xl tracking-tight">SplitCircle</h2>
               <p class="text-xs text-indigo-200 mt-0.5">Group Expense Splitter</p>
-              <span class="inline-block mt-3 px-3 py-1 rounded-full bg-white/15 text-[11px] font-semibold tracking-wide">Version v1.5.0</span>
+              <span class="inline-block mt-3 px-3 py-1 rounded-full bg-white/15 text-[11px] font-semibold tracking-wide">Version v1.6.0</span>
             </div>
 
             <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm divide-y divide-slate-100 overflow-hidden">
@@ -466,7 +465,7 @@
               </div>
               <div class="p-4 flex items-center justify-between">
                 <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Version</span>
-                <span class="text-sm font-semibold text-slate-700">v1.5.0</span>
+                <span class="text-sm font-semibold text-slate-700">v1.6.0</span>
               </div>
             </div>
 
@@ -495,7 +494,7 @@
 
         <button id="nav-contribution" type="button" onclick="switchTab('contribution')" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-600 font-medium transition-colors">
           <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a2.25 2.25 0 00-2.25-2.25H15a3 3 0 11-6 0H5.25A2.25 2.25 0 003 12m18 0v6a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 18v-6m18 0V9M3 12V9m18 0a2.25 2.25 0 00-2.25-2.25H5.25A2.25 2.25 0 003 9m18 0V6a2.25 2.25 0 00-2.25-2.25H5.25A2.25 2.25 0 003 6v3" /></svg>
-          <span class="text-[10px]">Contribution</span>
+          <span class="text-[10px]">Contributions</span>
         </button>
 
         <button id="nav-settlements" type="button" onclick="switchTab('settlements')" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-600 font-medium transition-colors">
@@ -513,6 +512,61 @@
           <span class="text-[10px]">Info</span>
         </button>
       </nav>
+    </div>
+
+    <!-- ==================== MODAL: EXPENSE DETAILS (VIEW MODE) ==================== -->
+    <div id="modal-view-expense" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center">
+      <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 max-h-[90vh] overflow-y-auto animate-slide-up shadow-2xl space-y-4">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="w-7 h-7 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+            </span>
+            <h2 class="font-display font-bold text-lg text-slate-900">Expense Details</h2>
+          </div>
+          <button type="button" onclick="closeViewExpenseModal()" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        </div>
+
+        <!-- Amount & Title Hero -->
+        <div class="rounded-2xl bg-gradient-to-br from-indigo-50 to-violet-50 border border-indigo-100 p-4 text-center">
+          <p id="view-exp-desc" class="font-display font-bold text-base text-slate-900">Expense Title</p>
+          <p id="view-exp-amount" class="font-display font-extrabold text-3xl text-indigo-700 mt-1 tracking-tight">₹0.00</p>
+        </div>
+
+        <!-- Metadata Rows -->
+        <div class="bg-slate-50 rounded-2xl border border-slate-200/80 divide-y divide-slate-200/70 overflow-hidden">
+          <div class="px-4 py-3 flex items-center justify-between text-xs">
+            <span class="font-semibold text-slate-500">Date</span>
+            <span id="view-exp-date" class="font-bold text-slate-900">YYYY-MM-DD</span>
+          </div>
+          <div class="px-4 py-3 flex items-center justify-between text-xs">
+            <span class="font-semibold text-slate-500">Paid By</span>
+            <span id="view-exp-paid-by" class="font-bold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-lg">Member</span>
+          </div>
+        </div>
+
+        <!-- Split Equally Among Chips -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between px-0.5">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Split Equally Among</h3>
+            <span id="view-exp-split-count" class="text-[11px] font-semibold text-slate-500">0 members</span>
+          </div>
+          <div id="view-exp-split-chips" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- Footer Actions -->
+        <div class="grid grid-cols-2 gap-2.5 pt-2">
+          <button type="button" onclick="closeViewExpenseModal()" class="py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition-colors">
+            Close
+          </button>
+          <button id="btn-view-to-edit" type="button" class="py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-md shadow-indigo-600/20 flex items-center justify-center gap-1.5 transition-all">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" /></svg>
+            <span>Edit Expense</span>
+          </button>
+        </div>
+      </div>
     </div>
 
     <!-- ==================== MODAL: ADD / EDIT EXPENSE (NO <form>) ==================== -->
@@ -746,7 +800,7 @@
 
   <!-- ==================== FIREBASE & APPLICATION SCRIPT ==================== -->
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
     import {
       getAuth,
       GoogleAuthProvider,
@@ -755,22 +809,17 @@
       getRedirectResult,
       signOut,
       onAuthStateChanged
-    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
     import {
       getFirestore,
       doc,
       getDoc,
       setDoc,
       updateDoc,
-      deleteDoc,
-      addDoc,
-      collection,
-      onSnapshot,
-      getDocs,
-      writeBatch
-    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
 
-    // ==================== PRODUCTION FIREBASE CONFIG ====================
+    // ==================== EXACT PRODUCTION FIREBASE CONFIG ====================
     const firebaseConfig = {
       apiKey: "AIzaSyBwKy0prsVWQiXRvhBDMlstEiyIOFLfGio",
       authDomain: "split-circle-a9a2f.firebaseapp.com",
@@ -784,15 +833,11 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
 
-    // Firestore Path Helpers
     const getGroupDocRef = (code) => doc(db, "groups", code);
-    const getExpensesColRef = (code) => collection(db, "groups", code, "expenses");
-    const getExpenseDocRef = (code, expenseId) => doc(db, "groups", code, "expenses", expenseId);
-
-    // Constants & Storage Keys
     const MAX_ACTIVITY_LOGS = 200;
     const SS_PENDING_GROUP = "splitcircle_pending_invite_group";
 
+    // ==================== LOCAL STORAGE (MY GROUPS CACHE) ====================
     function getMyGroupsStorageKey() {
       const uid = currentUser?.uid || "default";
       return `splitcircle_my_groups_${uid}`;
@@ -826,23 +871,19 @@
     let currentUser = null;
     let currentGroupCode = null;
     let currentGroupData = null;
-    let currentExpenses = [];
     let activeMemberName = "";
-    let settlementFilter = "ALL";
+    let contributionFilterMember = ""; // Always defaults to activeMemberName (no "ALL" option)
     let activityFilter = "all";
     let pendingPickGroupCode = null;
     let pendingPickGroupData = null;
     let unsubGroup = null;
-    let unsubExpenses = null;
     let confirmCallback = null;
 
     // Capture ?group=CODE immediately so it survives Google Sign-In redirect
     (function captureUrlInvite() {
       const params = new URLSearchParams(window.location.search);
       const urlCode = params.get("group")?.trim().toUpperCase();
-      if (urlCode) {
-        sessionStorage.setItem(SS_PENDING_GROUP, urlCode);
-      }
+      if (urlCode) sessionStorage.setItem(SS_PENDING_GROUP, urlCode);
     })();
 
     // ==================== UTILITIES ====================
@@ -919,6 +960,16 @@
       }
     }
 
+    function scrollAndHighlight(elementId) {
+      const el = document.getElementById(elementId);
+      if (!el) return;
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+      el.classList.remove("highlight-pulse");
+      void el.offsetWidth;
+      el.classList.add("highlight-pulse");
+    }
+    window.scrollAndHighlight = scrollAndHighlight;
+
     function handleFirestoreError(err) {
       console.error("Firestore error:", err);
       if (err?.code === "permission-denied") {
@@ -931,7 +982,6 @@
 
     function showAccessDenied() {
       if (unsubGroup) { unsubGroup(); unsubGroup = null; }
-      if (unsubExpenses) { unsubExpenses(); unsubExpenses = null; }
       document.getElementById("denied-user-email").textContent = currentUser?.email || "Unknown Email";
       showView("view-access-denied");
     }
@@ -953,7 +1003,8 @@
     };
 
     // ==================== ACTIVITY LOG ENGINE ====================
-    function buildActivityEntry({ type, category, actor, message, details = "" }) {
+    function buildActivityEntry({ type, actor, message, details = "" }) {
+      const category = type.startsWith("expense_") ? "expenses" : (type.startsWith("member_") ? "members" : "group");
       return {
         id: "act_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
         type,
@@ -963,17 +1014,6 @@
         details,
         timestamp: new Date().toISOString()
       };
-    }
-
-    async function appendActivityToFirestore(code, entry, existingLogs = null) {
-      const baseLogs = Array.isArray(existingLogs)
-        ? existingLogs
-        : (Array.isArray(currentGroupData?.activityLog) ? currentGroupData.activityLog : []);
-      const updated = [entry, ...baseLogs].slice(0, MAX_ACTIVITY_LOGS);
-      await updateDoc(getGroupDocRef(code), {
-        activityLog: updated,
-        updatedAt: new Date().toISOString()
-      });
     }
 
     function formatActivityTime(isoString) {
@@ -1019,7 +1059,13 @@
           : "px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all shrink-0";
       });
 
-      const filtered = activityFilter === "all" ? logs : logs.filter(item => item.category === activityFilter);
+      const filtered = activityFilter === "all"
+        ? logs
+        : logs.filter(item => {
+            const cat = item.category || (item.type?.startsWith("expense_") ? "expenses" : (item.type?.startsWith("member_") ? "members" : "group"));
+            return cat === activityFilter;
+          });
+
       document.getElementById("activity-log-subtitle").textContent = `${filtered.length} ${filtered.length === 1 ? "event" : "events"} shown • ${currentGroupData.name}`;
 
       const listEl = document.getElementById("activity-log-list");
@@ -1054,7 +1100,6 @@
       currentUser = user;
       if (!user) {
         if (unsubGroup) { unsubGroup(); unsubGroup = null; }
-        if (unsubExpenses) { unsubExpenses(); unsubExpenses = null; }
 
         const pendingCode = sessionStorage.getItem(SS_PENDING_GROUP);
         const inviteBanner = document.getElementById("auth-invite-banner");
@@ -1068,7 +1113,6 @@
         return;
       }
 
-      // Populate user profile across UI
       const displayName = user.displayName || "Friend";
       const email = user.email || "";
       document.getElementById("landing-user-name").textContent = displayName;
@@ -1083,14 +1127,12 @@
       const createNameInput = document.getElementById("input-create-member-name");
       if (!createNameInput.value) createNameInput.value = firstName;
 
-      // Priority 1: Pending invite link (?group=CODE)
       const pendingInvite = sessionStorage.getItem(SS_PENDING_GROUP);
       if (pendingInvite) {
         loadGroupForMemberSelection(pendingInvite);
         return;
       }
 
-      // Priority 2: Home Screen with My Groups
       renderHomeView();
     });
 
@@ -1130,7 +1172,6 @@
       closeProfileModal();
       currentGroupCode = null;
       currentGroupData = null;
-      currentExpenses = [];
       try {
         await signOut(auth);
         showToast("Signed out");
@@ -1181,10 +1222,8 @@
 
     window.goBackHome = () => {
       if (unsubGroup) { unsubGroup(); unsubGroup = null; }
-      if (unsubExpenses) { unsubExpenses(); unsubExpenses = null; }
       currentGroupCode = null;
       currentGroupData = null;
-      currentExpenses = [];
       clearGroupQueryParam();
       renderHomeView();
     };
@@ -1224,7 +1263,6 @@
 
       const initialLog = buildActivityEntry({
         type: "group_created",
-        category: "group",
         actor: myName,
         message: `Created group "${groupName}"`,
         details: `Initial members: ${membersArr.join(", ")}`
@@ -1235,12 +1273,14 @@
           name: groupName,
           code,
           members: membersArr,
+          expenses: [],
           activityLog: [initialLog],
           createdAt: now,
           updatedAt: now,
           createdBy: currentUser.email || currentUser.uid
         });
         activeMemberName = myName;
+        contributionFilterMember = myName;
         upsertMyGroupCache(code, { name: groupName, memberCount: membersArr.length, totalSpend: 0, myMemberName: myName });
         nameInput.value = "";
         friendsInput.value = "";
@@ -1293,6 +1333,7 @@
     window.selectExistingMemberAndJoin = (name) => {
       sessionStorage.removeItem(SS_PENDING_GROUP);
       activeMemberName = name;
+      contributionFilterMember = name;
       upsertMyGroupCache(pendingPickGroupCode, {
         name: pendingPickGroupData?.name || "Group",
         memberCount: (pendingPickGroupData?.members || []).length,
@@ -1313,7 +1354,6 @@
         const existingLogs = Array.isArray(pendingPickGroupData?.activityLog) ? pendingPickGroupData.activityLog : [];
         const logEntry = buildActivityEntry({
           type: "member_added",
-          category: "members",
           actor: newName,
           message: `Joined group as "${newName}"`,
           details: `Total members: ${members.length}`
@@ -1352,9 +1392,7 @@
     function openGroup(code) {
       if (!currentUser) return;
       currentGroupCode = code;
-      settlementFilter = "ALL";
       if (unsubGroup) unsubGroup();
-      if (unsubExpenses) unsubExpenses();
 
       showView("view-group");
       switchTab("expenses");
@@ -1368,22 +1406,13 @@
             return;
           }
           currentGroupData = snap.data();
-          const members = currentGroupData.members || [];
+          const members = Array.isArray(currentGroupData.members) ? currentGroupData.members : [];
           if (!activeMemberName || !members.includes(activeMemberName)) {
             activeMemberName = members[0] || "Member";
           }
-          renderAllGroupViews();
-        },
-        (err) => handleFirestoreError(err)
-      );
-
-      unsubExpenses = onSnapshot(
-        getExpensesColRef(code),
-        (snap) => {
-          const list = [];
-          snap.forEach(d => list.push({ id: d.id, ...d.data() }));
-          list.sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.createdAt || "").localeCompare(a.createdAt || ""));
-          currentExpenses = list;
+          if (!contributionFilterMember || !members.includes(contributionFilterMember)) {
+            contributionFilterMember = activeMemberName;
+          }
           renderAllGroupViews();
         },
         (err) => handleFirestoreError(err)
@@ -1391,32 +1420,41 @@
     }
 
     // ==================== CENTRALIZED FINANCIAL ENGINE ====================
-    function computeGroupFinancials() {
-      const members = Array.isArray(currentGroupData?.members) ? currentGroupData.members : [];
+    function getSortedExpenses(group) {
+      const list = Array.isArray(group?.expenses) ? [...group.expenses] : [];
+      return list.sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.createdAt || "").localeCompare(a.createdAt || ""));
+    }
+
+    function computeGroupFinancials(group) {
+      const members = Array.isArray(group?.members) ? group.members : [];
+      const expenses = getSortedExpenses(group);
       const memberStats = {};
+
       members.forEach(m => {
-        memberStats[m] = { paid: 0, share: 0, net: 0, paidExpenses: [] };
+        memberStats[m] = { paid: 0, share: 0, net: 0, paidExpenses: [], sharedExpenses: [] };
       });
 
       let totalSpend = 0;
 
-      currentExpenses.forEach(exp => {
+      expenses.forEach(exp => {
         const amt = Number(exp.amount) || 0;
         totalSpend += amt;
 
         if (!memberStats[exp.paidBy]) {
-          memberStats[exp.paidBy] = { paid: 0, share: 0, net: 0, paidExpenses: [] };
+          memberStats[exp.paidBy] = { paid: 0, share: 0, net: 0, paidExpenses: [], sharedExpenses: [] };
         }
         memberStats[exp.paidBy].paid += amt;
         memberStats[exp.paidBy].paidExpenses.push(exp);
 
         const splitList = Array.isArray(exp.splitAmong) && exp.splitAmong.length > 0 ? exp.splitAmong : members;
         const perPerson = splitList.length > 0 ? amt / splitList.length : 0;
+
         splitList.forEach(m => {
           if (!memberStats[m]) {
-            memberStats[m] = { paid: 0, share: 0, net: 0, paidExpenses: [] };
+            memberStats[m] = { paid: 0, share: 0, net: 0, paidExpenses: [], sharedExpenses: [] };
           }
           memberStats[m].share += perPerson;
+          memberStats[m].sharedExpenses.push({ ...exp, memberShare: round2(perPerson) });
         });
       });
 
@@ -1448,37 +1486,49 @@
         if (creditors[j].amount <= 0.01) j++;
       }
 
-      return { totalSpend: round2(totalSpend), memberStats, transfers };
+      return { totalSpend: round2(totalSpend), expenses, memberStats, transfers };
     }
 
-    function getMemberTransfers(transfers, memberName) {
+    function getMemberTransfers(financials, memberName) {
+      const transfers = financials?.transfers || [];
       return {
         toReceive: transfers.filter(t => t.to === memberName),
         toPay: transfers.filter(t => t.from === memberName)
       };
     }
 
-    // ==================== SHARED MEMBER BREAKDOWN COMPONENT ====================
-    function renderMemberBreakdownHTML(memberName, stats, memberTransfers, options = {}) {
-      const { isSelf = false } = options;
-      const safeStats = stats || { paid: 0, share: 0, net: 0, paidExpenses: [] };
+    // ==================== CONTRIBUTIONS SCREEN RENDERER (v1.6.0) ====================
+    function renderContributionsHTML(memberName, stats, memberTransfers) {
+      const isSelf = memberName === activeMemberName;
+      const safeStats = stats || { paid: 0, share: 0, net: 0, paidExpenses: [], sharedExpenses: [] };
       const netColor = safeStats.net > 0.01 ? "text-emerald-600" : (safeStats.net < -0.01 ? "text-rose-600" : "text-slate-500");
       const netPrefix = safeStats.net > 0.01 ? "+" : "";
 
-      const receiveTitle = isSelf ? "You Will Get From" : `${escapeHtml(memberName)} Will Receive From`;
+      const shareCardLabel = isSelf ? "Your Share" : `${escapeHtml(memberName)}'s Share`;
+      const receiveTitle = isSelf ? "You Will Get From" : `${escapeHtml(memberName)} Will Get From`;
       const payTitle = isSelf ? "You Have to Pay To" : `${escapeHtml(memberName)} Has to Pay To`;
-      const spendsTitle = isSelf ? "All My Spends" : `Expenses Paid by ${escapeHtml(memberName)}`;
+      const spendsTitle = isSelf ? "All My Spends" : `All Spends by ${escapeHtml(memberName)}`;
+      const sharedTitle = isSelf ? "My Shared Expenses" : `Expenses Shared With ${escapeHtml(memberName)}`;
 
+      // 1. Summary Strip: Total Paid (clickable) | Your Share (clickable) | Net Balance
       const summaryStrip = `
         <div class="grid grid-cols-3 gap-2.5">
-          <div class="bg-white rounded-2xl p-3 border border-slate-200/80 shadow-sm text-center">
-            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Paid</p>
+          <button type="button" onclick="scrollAndHighlight('contrib-paid-section')" class="bg-white rounded-2xl p-3 border border-slate-200/90 hover:border-indigo-400 active:scale-[0.97] shadow-sm text-center transition-all group">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 group-hover:text-indigo-600 flex items-center justify-center gap-0.5">
+              <span>Total Paid</span>
+              <span class="text-indigo-500">↓</span>
+            </p>
             <p class="font-display font-extrabold text-sm text-slate-900 mt-1">${formatINR(safeStats.paid)}</p>
-          </div>
-          <div class="bg-white rounded-2xl p-3 border border-slate-200/80 shadow-sm text-center">
-            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">${isSelf ? "Your Share" : "Total Share"}</p>
+          </button>
+
+          <button type="button" onclick="scrollAndHighlight('contrib-shared-section')" class="bg-white rounded-2xl p-3 border border-slate-200/90 hover:border-indigo-400 active:scale-[0.97] shadow-sm text-center transition-all group">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 group-hover:text-indigo-600 flex items-center justify-center gap-0.5 truncate">
+              <span class="truncate">${shareCardLabel}</span>
+              <span class="text-indigo-500 shrink-0">↓</span>
+            </p>
             <p class="font-display font-extrabold text-sm text-slate-900 mt-1">${formatINR(safeStats.share)}</p>
-          </div>
+          </button>
+
           <div class="bg-white rounded-2xl p-3 border border-slate-200/80 shadow-sm text-center">
             <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Net Balance</p>
             <p class="font-display font-extrabold text-sm ${netColor} mt-1">${netPrefix}${formatINR(safeStats.net)}</p>
@@ -1486,6 +1536,7 @@
         </div>
       `;
 
+      // 2. Will Get From
       const receiveBlock = `
         <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
           <div class="px-4 py-2.5 bg-emerald-50/70 border-b border-emerald-100 flex items-center justify-between">
@@ -1508,6 +1559,7 @@
         </div>
       `;
 
+      // 3. Has to Pay To
       const payBlock = `
         <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
           <div class="px-4 py-2.5 bg-rose-50/70 border-b border-rose-100 flex items-center justify-between">
@@ -1530,25 +1582,26 @@
         </div>
       `;
 
-      const paidList = [...safeStats.paidExpenses].sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+      // 4. All Spends (Paid by member) — clickable card -> View Mode, pencil -> Edit Mode
+      const paidList = safeStats.paidExpenses;
       const spendsBlock = `
-        <div class="space-y-2">
+        <div id="contrib-paid-section" class="space-y-2 rounded-2xl transition-all scroll-mt-20">
           <div class="flex items-center justify-between px-0.5">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">${spendsTitle}</h3>
-            <span class="text-[11px] font-semibold text-slate-400">${paidList.length} ${paidList.length === 1 ? "item" : "items"}</span>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">${spendsTitle}</h3>
+            <span class="text-[11px] font-semibold text-slate-400">${paidList.length} ${paidList.length === 1 ? "item" : "items"} • ${formatINR(safeStats.paid)}</span>
           </div>
           ${paidList.length === 0
             ? `<div class="bg-white rounded-2xl p-5 border border-slate-200/80 text-center text-xs text-slate-400">No expenses paid yet.</div>`
             : paidList.map(exp => `
-                <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-sm flex items-center justify-between gap-3">
+                <div onclick="openViewExpenseModal('${exp.id}')" class="cursor-pointer bg-white hover:bg-indigo-50/30 active:scale-[0.99] rounded-2xl p-3.5 border border-slate-200/80 hover:border-indigo-200 shadow-sm flex items-center justify-between gap-3 transition-all">
                   <div class="min-w-0 flex-1">
                     <p class="font-semibold text-sm text-slate-900 truncate">${escapeHtml(exp.description)}</p>
                     <p class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(exp.date || "")} • Split among ${exp.splitAmong?.length || 1}</p>
                   </div>
                   <div class="flex items-center gap-1.5 shrink-0">
                     <span class="font-display font-bold text-sm text-slate-900">${formatINR(exp.amount)}</span>
-                    <button type="button" onclick="openEditExpenseModal('${exp.id}')" title="Edit Expense" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors">
-                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" /></svg>
+                    <button type="button" onclick="event.stopPropagation(); openEditExpenseModal('${exp.id}')" title="Edit Expense" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" /></svg>
                     </button>
                   </div>
                 </div>
@@ -1556,16 +1609,47 @@
         </div>
       `;
 
-      return summaryStrip + receiveBlock + payBlock + spendsBlock;
+      // 5. NEW Bottom Section: Expenses where member is included in splitAmong
+      const sharedList = safeStats.sharedExpenses;
+      const sharedBlock = `
+        <div id="contrib-shared-section" class="space-y-2 rounded-2xl transition-all scroll-mt-20 pt-1">
+          <div class="flex items-center justify-between px-0.5">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">${sharedTitle}</h3>
+            <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-bold">${sharedList.length} ${sharedList.length === 1 ? "item" : "items"} • ${formatINR(safeStats.share)}</span>
+          </div>
+          ${sharedList.length === 0
+            ? `<div class="bg-white rounded-2xl p-5 border border-slate-200/80 text-center text-xs text-slate-400">No shared expenses yet.</div>`
+            : sharedList.map(exp => `
+                <div onclick="openViewExpenseModal('${exp.id}')" class="cursor-pointer bg-white hover:bg-indigo-50/30 active:scale-[0.99] rounded-2xl p-3.5 border border-slate-200/80 hover:border-indigo-200 shadow-sm flex items-center justify-between gap-3 transition-all">
+                  <div class="min-w-0 flex-1">
+                    <p class="font-semibold text-sm text-slate-900 truncate">${escapeHtml(exp.description)}</p>
+                    <p class="text-[11px] text-slate-500 mt-0.5">Paid by <strong class="text-slate-700">${escapeHtml(exp.paidBy)}</strong> • ${escapeHtml(exp.date || "")}</p>
+                    <div class="mt-1 flex items-center gap-2">
+                      <span class="inline-block px-2 py-0.5 rounded-md bg-violet-50 text-violet-700 font-bold text-[10px]">Share: ${formatINR(exp.memberShare)}</span>
+                      <span class="text-[10px] text-slate-400">Total: ${formatINR(exp.amount)}</span>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" onclick="event.stopPropagation(); openEditExpenseModal('${exp.id}')" title="Edit Expense" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" /></svg>
+                    </button>
+                  </div>
+                </div>
+              `).join("")}
+        </div>
+      `;
+
+      return summaryStrip + receiveBlock + payBlock + spendsBlock + sharedBlock;
     }
 
     // ==================== RENDER ALL GROUP VIEWS ====================
     function renderAllGroupViews() {
       if (!currentGroupData) return;
-      const members = currentGroupData.members || [];
-      const { totalSpend, memberStats, transfers } = computeGroupFinancials();
-      const myStats = memberStats[activeMemberName] || { paid: 0, share: 0, net: 0, paidExpenses: [] };
-      const myTransfers = getMemberTransfers(transfers, activeMemberName);
+      const members = Array.isArray(currentGroupData.members) ? currentGroupData.members : [];
+      const financials = computeGroupFinancials(currentGroupData);
+      const { totalSpend, expenses, memberStats, transfers } = financials;
+
+      const myStats = memberStats[activeMemberName] || { paid: 0, share: 0, net: 0, paidExpenses: [], sharedExpenses: [] };
 
       // Update Home "My Groups" localStorage cache
       upsertMyGroupCache(currentGroupCode, {
@@ -1584,24 +1668,24 @@
 
       // Dashboard Summary Cards
       document.getElementById("card-total-spend").textContent = formatINR(totalSpend);
-      document.getElementById("card-expense-count").innerHTML = `<span>${currentExpenses.length} ${currentExpenses.length === 1 ? "expense" : "expenses"}</span><span class="text-white/80">↓</span>`;
+      document.getElementById("card-expense-count").innerHTML = `<span>${expenses.length} ${expenses.length === 1 ? "expense" : "expenses"}</span><span class="text-white/80">↓</span>`;
       document.getElementById("card-your-contribution").textContent = formatINR(myStats.paid);
 
-      // Expenses List
+      // Tab 1: All Expenses List (card click -> View Mode, pencil -> Edit Mode, trash -> Delete)
       const expContainer = document.getElementById("expenses-list");
-      if (currentExpenses.length === 0) {
+      if (expenses.length === 0) {
         expContainer.innerHTML = `
           <div class="bg-white rounded-2xl p-8 border border-slate-200/80 text-center">
             <p class="text-sm font-semibold text-slate-700">No expenses yet</p>
             <p class="text-xs text-slate-400 mt-1">Tap the + button below to add your first trip expense.</p>
           </div>`;
       } else {
-        expContainer.innerHTML = currentExpenses.map(exp => {
+        expContainer.innerHTML = expenses.map(exp => {
           const splitArr = Array.isArray(exp.splitAmong) && exp.splitAmong.length > 0 ? exp.splitAmong : members;
           const perPerson = splitArr.length > 0 ? exp.amount / splitArr.length : 0;
           const splitText = splitArr.length === members.length ? `All (${splitArr.length})` : splitArr.join(", ");
           return `
-            <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex items-center justify-between gap-3">
+            <div onclick="openViewExpenseModal('${exp.id}')" class="cursor-pointer bg-white hover:bg-indigo-50/30 active:scale-[0.99] rounded-2xl p-4 border border-slate-200/80 hover:border-indigo-200 shadow-sm flex items-center justify-between gap-3 transition-all">
               <div class="min-w-0 flex-1">
                 <p class="font-semibold text-sm text-slate-900 truncate">${escapeHtml(exp.description)}</p>
                 <p class="text-[11px] text-slate-500 mt-0.5">Paid by <strong class="text-slate-800">${escapeHtml(exp.paidBy)}</strong> • ${escapeHtml(exp.date || "")}</p>
@@ -1609,10 +1693,10 @@
               </div>
               <div class="flex items-center gap-1 shrink-0">
                 <span class="font-display font-bold text-sm text-slate-900 mr-1">${formatINR(exp.amount)}</span>
-                <button type="button" onclick="openEditExpenseModal('${exp.id}')" title="Edit" class="p-2 rounded-xl text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors">
+                <button type="button" onclick="event.stopPropagation(); openEditExpenseModal('${exp.id}')" title="Edit" class="p-2 rounded-xl text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors">
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" /></svg>
                 </button>
-                <button type="button" onclick="confirmDeleteExpense('${exp.id}')" title="Delete" class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors">
+                <button type="button" onclick="event.stopPropagation(); confirmDeleteExpense('${exp.id}')" title="Delete" class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors">
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" /></svg>
                 </button>
               </div>
@@ -1620,77 +1704,65 @@
         }).join("");
       }
 
-      // My Contribution Tab
-      document.getElementById("contrib-member-name").textContent = activeMemberName;
-      document.getElementById("my-contribution-content").innerHTML = renderMemberBreakdownHTML(
-        activeMemberName,
-        myStats,
-        myTransfers,
-        { isSelf: true }
+      // Tab 2: Contributions (Member Filter Dropdown — NO "All Members")
+      if (!members.includes(contributionFilterMember)) {
+        contributionFilterMember = activeMemberName;
+      }
+      const contribSelect = document.getElementById("contribution-member-filter");
+      contribSelect.innerHTML = members.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join("");
+      contribSelect.value = contributionFilterMember;
+
+      document.getElementById("contrib-member-name").textContent = contributionFilterMember;
+      const selectedStats = memberStats[contributionFilterMember] || { paid: 0, share: 0, net: 0, paidExpenses: [], sharedExpenses: [] };
+      const selectedTransfers = getMemberTransfers(financials, contributionFilterMember);
+      document.getElementById("contributions-content").innerHTML = renderContributionsHTML(
+        contributionFilterMember,
+        selectedStats,
+        selectedTransfers
       );
 
-      // Settlements Tab (All Members or Filtered Member)
-      const filterSelect = document.getElementById("settlement-member-filter");
-      if (!members.includes(settlementFilter)) settlementFilter = "ALL";
-      filterSelect.innerHTML = `<option value="ALL">All Members</option>` +
-        members.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join("");
-      filterSelect.value = settlementFilter;
-
+      // Tab 3: Settlements (Full Group View — No Filter)
       const settleContentEl = document.getElementById("settlements-content");
-      if (settlementFilter === "ALL") {
-        const transfersHTML = transfers.length === 0
-          ? `<div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-6 text-center">
-               <p class="font-display font-bold text-emerald-800 text-sm">Everyone is settled up!</p>
-               <p class="text-xs text-emerald-600 mt-1">No pending transfers needed.</p>
-             </div>`
-          : `<div class="space-y-2.5">
-               ${transfers.map(t => `
-                 <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex items-center justify-between gap-3">
-                   <div class="flex items-center gap-2 min-w-0 flex-wrap">
-                     <span class="px-2.5 py-1 rounded-xl bg-rose-50 text-rose-700 font-bold text-xs">${escapeHtml(t.from)}</span>
-                     <span class="text-xs text-slate-400 font-semibold">owes</span>
-                     <span class="px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-700 font-bold text-xs">${escapeHtml(t.to)}</span>
-                   </div>
-                   <span class="font-display font-extrabold text-sm text-slate-900 shrink-0">${formatINR(t.amount)}</span>
+      const transfersHTML = transfers.length === 0
+        ? `<div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-6 text-center">
+             <p class="font-display font-bold text-emerald-800 text-sm">Everyone is settled up!</p>
+             <p class="text-xs text-emerald-600 mt-1">No pending transfers needed.</p>
+           </div>`
+        : `<div class="space-y-2.5">
+             ${transfers.map(t => `
+               <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex items-center justify-between gap-3">
+                 <div class="flex items-center gap-2 min-w-0 flex-wrap">
+                   <span class="px-2.5 py-1 rounded-xl bg-rose-50 text-rose-700 font-bold text-xs">${escapeHtml(t.from)}</span>
+                   <span class="text-xs text-slate-400 font-semibold">owes</span>
+                   <span class="px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-700 font-bold text-xs">${escapeHtml(t.to)}</span>
                  </div>
-               `).join("")}
-             </div>`;
+                 <span class="font-display font-extrabold text-sm text-slate-900 shrink-0">${formatINR(t.amount)}</span>
+               </div>
+             `).join("")}
+           </div>`;
 
-        const balancesHTML = `
-          <div class="pt-1 space-y-2">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 px-0.5">Member Balances Breakdown</h3>
-            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm divide-y divide-slate-100 overflow-hidden">
-              ${Object.keys(memberStats).map(m => {
-                const s = memberStats[m];
-                const color = s.net > 0.01 ? "text-emerald-600" : (s.net < -0.01 ? "text-rose-600" : "text-slate-400");
-                const sign = s.net > 0.01 ? "+" : "";
-                return `
-                  <button type="button" onclick="onSettlementFilterChange('${escapeHtml(m)}')" class="w-full p-3.5 flex items-center justify-between text-left hover:bg-slate-50 transition-colors">
-                    <div>
-                      <p class="text-sm font-semibold text-slate-900">${escapeHtml(m)}</p>
-                      <p class="text-[11px] text-slate-400">Paid ${formatINR(s.paid)} • Share ${formatINR(s.share)}</p>
-                    </div>
-                    <div class="flex items-center gap-1.5">
-                      <span class="font-display font-bold text-sm ${color}">${sign}${formatINR(s.net)}</span>
-                      <span class="text-slate-300 text-xs">→</span>
-                    </div>
-                  </button>
-                `;
-              }).join("")}
-            </div>
+      const balancesHTML = `
+        <div class="pt-1 space-y-2">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 px-0.5">Member Balances Breakdown</h3>
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm divide-y divide-slate-100 overflow-hidden">
+            ${Object.keys(memberStats).map(m => {
+              const s = memberStats[m];
+              const color = s.net > 0.01 ? "text-emerald-600" : (s.net < -0.01 ? "text-rose-600" : "text-slate-400");
+              const sign = s.net > 0.01 ? "+" : "";
+              return `
+                <div class="p-3.5 flex items-center justify-between">
+                  <div>
+                    <p class="text-sm font-semibold text-slate-900">${escapeHtml(m)}</p>
+                    <p class="text-[11px] text-slate-400">Paid ${formatINR(s.paid)} • Share ${formatINR(s.share)}</p>
+                  </div>
+                  <span class="font-display font-bold text-sm ${color}">${sign}${formatINR(s.net)}</span>
+                </div>
+              `;
+            }).join("")}
           </div>
-        `;
-        settleContentEl.innerHTML = transfersHTML + balancesHTML;
-      } else {
-        const selectedStats = memberStats[settlementFilter];
-        const selectedTransfers = getMemberTransfers(transfers, settlementFilter);
-        settleContentEl.innerHTML = renderMemberBreakdownHTML(
-          settlementFilter,
-          selectedStats,
-          selectedTransfers,
-          { isSelf: settlementFilter === activeMemberName }
-        );
-      }
+        </div>
+      `;
+      settleContentEl.innerHTML = transfersHTML + balancesHTML;
 
       // Settings: Activity Log Count & Members List
       const logCount = Array.isArray(currentGroupData.activityLog) ? currentGroupData.activityLog.length : 0;
@@ -1714,20 +1786,55 @@
       }
     }
 
-    window.onSettlementFilterChange = (val) => {
-      settlementFilter = val;
+    window.onContributionFilterChange = (val) => {
+      contributionFilterMember = val;
+      renderAllGroupViews();
+    };
+
+    window.openContributionsForCurrentUser = () => {
+      contributionFilterMember = activeMemberName;
+      switchTab("contribution");
       renderAllGroupViews();
     };
 
     window.focusAllExpenses = () => {
       switchTab("expenses");
-      const anchor = document.getElementById("all-expenses-anchor");
-      if (anchor) {
-        anchor.scrollIntoView({ behavior: "smooth", block: "start" });
-        anchor.classList.remove("highlight-pulse");
-        void anchor.offsetWidth;
-        anchor.classList.add("highlight-pulse");
-      }
+      scrollAndHighlight("all-expenses-anchor");
+    };
+
+    // ==================== EXPENSE VIEW MODE MODAL ====================
+    window.openViewExpenseModal = (expenseId) => {
+      const expenses = Array.isArray(currentGroupData?.expenses) ? currentGroupData.expenses : [];
+      const exp = expenses.find(e => e.id === expenseId);
+      if (!exp) return;
+
+      const members = Array.isArray(currentGroupData?.members) ? currentGroupData.members : [];
+      const splitArr = Array.isArray(exp.splitAmong) && exp.splitAmong.length > 0 ? exp.splitAmong : members;
+      const perPerson = splitArr.length > 0 ? round2((Number(exp.amount) || 0) / splitArr.length) : 0;
+
+      document.getElementById("view-exp-desc").textContent = exp.description || "Expense";
+      document.getElementById("view-exp-amount").textContent = formatINR(exp.amount);
+      document.getElementById("view-exp-date").textContent = exp.date || "-";
+      document.getElementById("view-exp-paid-by").textContent = exp.paidBy || "-";
+      document.getElementById("view-exp-split-count").textContent = `${splitArr.length} ${splitArr.length === 1 ? "member" : "members"}`;
+
+      document.getElementById("view-exp-split-chips").innerHTML = splitArr.map(m => `
+        <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+          <span class="font-semibold text-slate-800">${escapeHtml(m)}</span>
+          <span class="font-bold text-indigo-600">${formatINR(perPerson)}</span>
+        </div>
+      `).join("");
+
+      document.getElementById("btn-view-to-edit").onclick = () => {
+        closeViewExpenseModal();
+        openEditExpenseModal(exp.id);
+      };
+
+      document.getElementById("modal-view-expense").classList.remove("hidden");
+    };
+
+    window.closeViewExpenseModal = () => {
+      document.getElementById("modal-view-expense").classList.add("hidden");
     };
 
     // ==================== ADD / EDIT / DELETE EXPENSE ====================
@@ -1794,7 +1901,8 @@
     };
 
     window.openEditExpenseModal = (expenseId) => {
-      const exp = currentExpenses.find(e => e.id === expenseId);
+      const expenses = Array.isArray(currentGroupData?.expenses) ? currentGroupData.expenses : [];
+      const exp = expenses.find(e => e.id === expenseId);
       if (!exp) return;
       document.getElementById("modal-expense-title").textContent = "Edit Expense";
       document.getElementById("expense-edit-id").value = exp.id;
@@ -1809,7 +1917,7 @@
     window.closeExpenseModal = () => document.getElementById("modal-expense").classList.add("hidden");
 
     window.handleSaveExpense = async () => {
-      if (!currentUser || !currentGroupCode) return;
+      if (!currentUser || !currentGroupCode || !currentGroupData) return;
 
       const editId = document.getElementById("expense-edit-id").value;
       const description = document.getElementById("expense-desc").value.trim();
@@ -1823,38 +1931,50 @@
       if (splitAmong.length === 0) { showToast("Select at least 1 member to split with", true); return; }
 
       const now = new Date().toISOString();
-      const payload = { description, amount, date, paidBy, splitAmong, updatedAt: now };
+      const existingExpenses = Array.isArray(currentGroupData.expenses) ? [...currentGroupData.expenses] : [];
+      const existingLogs = Array.isArray(currentGroupData.activityLog) ? [...currentGroupData.activityLog] : [];
+      let logEntry;
+
+      if (editId) {
+        const idx = existingExpenses.findIndex(x => x.id === editId);
+        if (idx === -1) return;
+        const prev = existingExpenses[idx];
+        const diffs = [];
+        if (prev.description !== description) diffs.push(`Title: "${prev.description}" → "${description}"`);
+        if (Number(prev.amount) !== Number(amount)) diffs.push(`Amount: ${formatINR(prev.amount)} → ${formatINR(amount)}`);
+        if (prev.paidBy !== paidBy) diffs.push(`Paid by: ${prev.paidBy} → ${paidBy}`);
+        if ((prev.splitAmong || []).join(",") !== splitAmong.join(",")) diffs.push(`Split: ${prev.splitAmong?.length || 0} → ${splitAmong.length}`);
+
+        existingExpenses[idx] = { ...prev, description, amount, date, paidBy, splitAmong, updatedAt: now };
+        logEntry = buildActivityEntry({
+          type: "expense_updated",
+          message: `Updated "${description}" (${formatINR(amount)})`,
+          details: diffs.length > 0 ? diffs.join(" • ") : `Paid by ${paidBy} • Split among ${splitAmong.length}`
+        });
+      } else {
+        existingExpenses.unshift({
+          id: "exp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          description,
+          amount,
+          date,
+          paidBy,
+          splitAmong,
+          createdAt: now
+        });
+        logEntry = buildActivityEntry({
+          type: "expense_added",
+          message: `Added "${description}" (${formatINR(amount)})`,
+          details: `Paid by ${paidBy} • Split among ${splitAmong.length}`
+        });
+      }
 
       try {
-        if (editId) {
-          const prev = currentExpenses.find(x => x.id === editId);
-          const diffs = [];
-          if (prev) {
-            if (prev.description !== description) diffs.push(`Title: "${prev.description}" → "${description}"`);
-            if (Number(prev.amount) !== Number(amount)) diffs.push(`Amount: ${formatINR(prev.amount)} → ${formatINR(amount)}`);
-            if (prev.paidBy !== paidBy) diffs.push(`Paid by: ${prev.paidBy} → ${paidBy}`);
-            if ((prev.splitAmong || []).join(",") !== splitAmong.join(",")) diffs.push(`Split: ${prev.splitAmong?.length || 0} → ${splitAmong.length}`);
-          }
-          await updateDoc(getExpenseDocRef(currentGroupCode, editId), payload);
-          await appendActivityToFirestore(currentGroupCode, buildActivityEntry({
-            type: "expense_updated",
-            category: "expenses",
-            message: `Updated "${description}" (${formatINR(amount)})`,
-            details: diffs.length > 0 ? diffs.join(" • ") : `Paid by ${paidBy} • Split among ${splitAmong.length}`
-          }));
-          showToast("Expense updated!");
-        } else {
-          payload.createdAt = now;
-          payload.createdBy = currentUser.email || currentUser.uid;
-          await addDoc(getExpensesColRef(currentGroupCode), payload);
-          await appendActivityToFirestore(currentGroupCode, buildActivityEntry({
-            type: "expense_added",
-            category: "expenses",
-            message: `Added "${description}" (${formatINR(amount)})`,
-            details: `Paid by ${paidBy} • Split among ${splitAmong.length}`
-          }));
-          showToast("Expense added!");
-        }
+        await updateDoc(getGroupDocRef(currentGroupCode), {
+          expenses: existingExpenses,
+          activityLog: [logEntry, ...existingLogs].slice(0, MAX_ACTIVITY_LOGS),
+          updatedAt: now
+        });
+        showToast(editId ? "Expense updated!" : "Expense added!");
         closeExpenseModal();
       } catch (err) {
         handleFirestoreError(err);
@@ -1866,17 +1986,25 @@
         "Delete Expense?",
         "This will permanently remove the expense for everyone in the group.",
         async () => {
-          try {
-            const target = currentExpenses.find(x => x.id === expenseId);
-            await deleteDoc(getExpenseDocRef(currentGroupCode, expenseId));
-            if (target) {
-              await appendActivityToFirestore(currentGroupCode, buildActivityEntry({
+          if (!currentGroupData || !currentGroupCode) return;
+          const existingExpenses = Array.isArray(currentGroupData.expenses) ? [...currentGroupData.expenses] : [];
+          const target = existingExpenses.find(x => x.id === expenseId);
+          const updatedExpenses = existingExpenses.filter(x => x.id !== expenseId);
+          const existingLogs = Array.isArray(currentGroupData.activityLog) ? [...currentGroupData.activityLog] : [];
+          const logEntry = target
+            ? buildActivityEntry({
                 type: "expense_deleted",
-                category: "expenses",
                 message: `Deleted "${target.description}" (${formatINR(target.amount)})`,
                 details: `Was paid by ${target.paidBy}`
-              }));
-            }
+              })
+            : null;
+
+          try {
+            await updateDoc(getGroupDocRef(currentGroupCode), {
+              expenses: updatedExpenses,
+              activityLog: (logEntry ? [logEntry, ...existingLogs] : existingLogs).slice(0, MAX_ACTIVITY_LOGS),
+              updatedAt: new Date().toISOString()
+            });
             showToast("Expense deleted");
           } catch (err) {
             handleFirestoreError(err);
@@ -1887,7 +2015,7 @@
 
     // ==================== SETTLEMENT SUMMARY COPY ====================
     window.copySettlementSummary = () => {
-      const { totalSpend, transfers } = computeGroupFinancials();
+      const { totalSpend, transfers } = computeGroupFinancials(currentGroupData);
       let text = `*${currentGroupData?.name || "SplitCircle"} — Settlement Summary*\nTotal Group Spend: ${formatINR(totalSpend)}\n\n`;
       if (transfers.length === 0) {
         text += "Everyone is settled up!";
@@ -1932,23 +2060,23 @@
 
     window.switchActiveMember = (name) => {
       activeMemberName = name;
+      contributionFilterMember = name;
       renderAllGroupViews();
       showToast(`Switched to ${name}`);
     };
 
     window.handleAddMember = async () => {
-      if (!currentUser || !currentGroupCode) return;
+      if (!currentUser || !currentGroupCode || !currentGroupData) return;
       const input = document.getElementById("input-new-member");
       const name = input.value.trim();
       if (!name) { showToast("Enter a member name", true); return; }
-      const members = [...(currentGroupData?.members || [])];
+      const members = [...(currentGroupData.members || [])];
       if (members.includes(name)) { showToast("Member already exists", true); return; }
       members.push(name);
 
-      const existingLogs = Array.isArray(currentGroupData?.activityLog) ? currentGroupData.activityLog : [];
+      const existingLogs = Array.isArray(currentGroupData.activityLog) ? currentGroupData.activityLog : [];
       const logEntry = buildActivityEntry({
         type: "member_added",
-        category: "members",
         message: `Added member "${name}"`,
         details: `Total members: ${members.length}`
       });
@@ -1968,11 +2096,12 @@
 
     window.confirmDeleteMember = (memberName) => {
       const members = currentGroupData?.members || [];
+      const expenses = Array.isArray(currentGroupData?.expenses) ? currentGroupData.expenses : [];
       if (members.length <= 1) {
         showToast("Group must have at least 1 member", true);
         return;
       }
-      const isLinked = currentExpenses.some(
+      const isLinked = expenses.some(
         exp => exp.paidBy === memberName || (Array.isArray(exp.splitAmong) && exp.splitAmong.includes(memberName))
       );
       if (isLinked) {
@@ -1986,10 +2115,10 @@
         async () => {
           const updatedMembers = members.filter(m => m !== memberName);
           if (activeMemberName === memberName) activeMemberName = updatedMembers[0] || "";
+          if (contributionFilterMember === memberName) contributionFilterMember = activeMemberName;
           const existingLogs = Array.isArray(currentGroupData?.activityLog) ? currentGroupData.activityLog : [];
           const logEntry = buildActivityEntry({
             type: "member_deleted",
-            category: "members",
             message: `Removed member "${memberName}"`,
             details: `Remaining members: ${updatedMembers.length}`
           });
@@ -2010,10 +2139,9 @@
     window.exportBackupJSON = () => {
       const backup = {
         app: "SplitCircle",
-        version: "1.5.0",
+        version: "1.6.0",
         exportedAt: new Date().toISOString(),
-        group: currentGroupData,
-        expenses: currentExpenses
+        group: currentGroupData
       };
       const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
@@ -2027,47 +2155,39 @@
 
     window.importBackupJSON = async (e) => {
       const file = e.target.files?.[0];
-      if (!file || !currentGroupCode) return;
+      if (!file || !currentGroupCode || !currentGroupData) return;
       try {
         const data = JSON.parse(await file.text());
-        const importedExpenses = Array.isArray(data.expenses)
-          ? data.expenses
-          : (Array.isArray(data.group?.expenses) ? data.group.expenses : null);
+        const importedExpenses = Array.isArray(data.group?.expenses)
+          ? data.group.expenses
+          : (Array.isArray(data.expenses) ? data.expenses : null);
         if (!importedExpenses) throw new Error("Invalid backup file");
 
-        const batch = writeBatch(db);
         const now = new Date().toISOString();
-
         const mergedMembers = Array.isArray(data.group?.members)
-          ? Array.from(new Set([...(currentGroupData?.members || []), ...data.group.members]))
-          : (currentGroupData?.members || []);
+          ? Array.from(new Set([...(currentGroupData.members || []), ...data.group.members]))
+          : (currentGroupData.members || []);
 
-        const existingLogs = Array.isArray(currentGroupData?.activityLog) ? currentGroupData.activityLog : [];
+        const normalizedExpenses = importedExpenses.map((exp, idx) => ({
+          ...exp,
+          id: exp.id || `restored_${Date.now()}_${idx}`,
+          createdAt: exp.createdAt || now
+        }));
+
+        const existingLogs = Array.isArray(currentGroupData.activityLog) ? currentGroupData.activityLog : [];
         const logEntry = buildActivityEntry({
           type: "backup_restored",
-          category: "group",
-          message: `Restored backup (${importedExpenses.length} expenses)`,
+          message: `Restored backup (${normalizedExpenses.length} expenses)`,
           details: `From file: ${file.name}`
         });
 
-        batch.update(getGroupDocRef(currentGroupCode), {
+        await updateDoc(getGroupDocRef(currentGroupCode), {
           members: mergedMembers,
+          expenses: normalizedExpenses,
           activityLog: [logEntry, ...existingLogs].slice(0, MAX_ACTIVITY_LOGS),
           updatedAt: now
         });
-
-        const expCol = getExpensesColRef(currentGroupCode);
-        for (const exp of importedExpenses) {
-          const { id, ...expData } = exp;
-          batch.set(doc(expCol), {
-            ...expData,
-            updatedAt: now,
-            createdBy: expData.createdBy || currentUser.email || currentUser.uid
-          });
-        }
-
-        await batch.commit();
-        showToast(`Restored ${importedExpenses.length} expenses!`);
+        showToast(`Restored ${normalizedExpenses.length} expenses!`);
         closeSettingsModal();
       } catch (err) {
         if (!handleFirestoreError(err)) showToast("Invalid backup JSON file", true);
@@ -2080,25 +2200,20 @@
         "Reset All Expenses?",
         "This will permanently delete all expenses in this group while keeping the group and members. Export a JSON backup first if needed.",
         async () => {
+          if (!currentGroupCode || !currentGroupData) return;
+          const prevCount = Array.isArray(currentGroupData.expenses) ? currentGroupData.expenses.length : 0;
+          const existingLogs = Array.isArray(currentGroupData.activityLog) ? currentGroupData.activityLog : [];
+          const logEntry = buildActivityEntry({
+            type: "expenses_reset",
+            message: "Reset all group expenses",
+            details: `Cleared ${prevCount} ${prevCount === 1 ? "expense" : "expenses"}`
+          });
           try {
-            const snap = await getDocs(getExpensesColRef(currentGroupCode));
-            const batch = writeBatch(db);
-            let count = 0;
-            snap.forEach(d => { batch.delete(d.ref); count++; });
-
-            const existingLogs = Array.isArray(currentGroupData?.activityLog) ? currentGroupData.activityLog : [];
-            const logEntry = buildActivityEntry({
-              type: "expenses_reset",
-              category: "group",
-              message: "Reset all group expenses",
-              details: `Cleared ${count} ${count === 1 ? "expense" : "expenses"}`
-            });
-            batch.update(getGroupDocRef(currentGroupCode), {
+            await updateDoc(getGroupDocRef(currentGroupCode), {
+              expenses: [],
               activityLog: [logEntry, ...existingLogs].slice(0, MAX_ACTIVITY_LOGS),
               updatedAt: new Date().toISOString()
             });
-
-            await batch.commit();
             showToast("All expenses cleared");
             closeSettingsModal();
           } catch (err) {
@@ -2150,14 +2265,16 @@
     }
     window.closeConfirmModal = () => document.getElementById("modal-confirm").classList.add("hidden");
   </script>
+
+  <!-- ==================== PWA SERVICE WORKER REGISTRATION ==================== -->
   <script>
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch((err) => {
-        console.warn('Service worker registration failed:', err);
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch((err) => {
+          console.warn('Service worker registration failed:', err);
+        });
       });
-    });
-  }
+    }
   </script>
 </body>
 </html>
